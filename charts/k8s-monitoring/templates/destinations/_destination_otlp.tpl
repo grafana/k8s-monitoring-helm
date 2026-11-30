@@ -409,15 +409,15 @@ otelcol.exporter.otlphttp.{{ include "helper.alloy_name" .name }}.input
 {{- end }}
 
 {{- define "destinations.otlp.alloy.exporter" }}
+{{- /* Declared outside the batch processor block because the memory limiter block reuses it. */}}
+{{- $target := "" }}
 {{- if .processors.batch.enabled }}
 otelcol.processor.batch {{ include "helper.alloy_name" .name | quote }} {
   timeout = {{ .processors.batch.timeout | quote }}
   send_batch_size = {{ .processors.batch.size | int }}
   send_batch_max_size = {{ .processors.batch.maxSize | int }}
-{{- end }}
 
   output {
-{{- $target := "" }}
 {{- if .processors.memoryLimiter.enabled }}
   {{- $target = printf "otelcol.processor.memory_limiter.%s.input" (include "helper.alloy_name" .name) }}
 {{- else if eq .protocol "grpc" }}
@@ -435,7 +435,8 @@ otelcol.processor.batch {{ include "helper.alloy_name" .name | quote }} {
     traces = [{{ $target }}]
 {{- end }}
   }
-}
+} // otelcol.processor.batch "{{ include "helper.alloy_name" .name }}"
+{{- end }}
 {{- if .processors.memoryLimiter.enabled }}
 
 otelcol.processor.memory_limiter {{ include "helper.alloy_name" .name | quote }} {
