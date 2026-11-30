@@ -3,9 +3,9 @@
 ## 3.8.14
 
 *   Fix the incorrect `job` label on nodeLogs journal logs by re-asserting it in the `loki.process` static labels stage, working around an Alloy `loki.source.journal` regression that ignores the explicitly-set `job` label. Backport of #3019. (@petewall)
-*   Update kube-state-metrics to 8.5.0, OpenCost to 2.5.31, and Node Exporter to 4.57.0. Backport of #3050. (@petewall)
 *   Add the missing `loki_canary_*` metrics to the Loki integration default allow list. Backport of #3081. (#3080) (@julian-waibel)
-*   Convert the `span.metrics.skip` resource attribute from a string to a boolean in OTLP destinations, so injected SDK values (`\"true\"`/`\"false\"`) are honored. Backport of #3147. (@petewall)
+*   Convert the `span.metrics.skip` resource attribute from a string to a boolean in OTLP destinations, so injected SDK values (`"true"`/`"false"`) are honored. Backport of #3147. (@petewall)
+*   Update Alloy Operator to 0.9.4, Beyla to 1.16.21, kube-state-metrics to 9.1.0, Node Exporter to 6.0.0, Windows Exporter to 0.14.0, OpenCost to 2.5.35, and Prometheus Operator CRDs to 33.0.2. (@petewall)
 
 ## 3.8.13
 
