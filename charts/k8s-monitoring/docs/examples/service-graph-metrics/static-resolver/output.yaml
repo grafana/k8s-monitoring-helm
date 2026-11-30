@@ -684,7 +684,7 @@ data:
       output {
         traces = [otelcol.exporter.otlp.tempo.input]
       }
-    }
+    } // otelcol.processor.batch "tempo"
     otelcol.exporter.otlp "tempo" {
       client {
         endpoint = "http://tempo.tempo.svc:4317"
@@ -1090,7 +1090,7 @@ spec:
           external_labels = {
             "cluster" = "service-graph-metrics",
             "k8s_cluster_name" = "service-graph-metrics",
-            collector_id = env("POD_NAME"),
+            collector_id = sys.env("POD_NAME"),
           }
         }
       create: true

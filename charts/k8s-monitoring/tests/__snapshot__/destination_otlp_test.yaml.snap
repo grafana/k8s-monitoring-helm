@@ -52,6 +52,11 @@ allows you to disable retry on failure:
           statements = [
             `set(attributes["cluster"], "test-cluster")`,
             `set(attributes["k8s.cluster.name"], "test-cluster")`,
+            // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+            // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+            // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+            // the flat copy when the values match.
+            `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
             `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
             `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
             `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -164,7 +169,7 @@ allows you to disable retry on failure:
           logs = [otelcol.exporter.otlp.test.input]
           traces = [otelcol.exporter.otlp.test.input]
         }
-      }
+      } // otelcol.processor.batch "test"
       otelcol.exporter.otlp "test" {
         client {
           endpoint = "https://otlp.example.com"
@@ -239,6 +244,11 @@ allows you to disable the batch processor:
           statements = [
             `set(attributes["cluster"], "test-cluster")`,
             `set(attributes["k8s.cluster.name"], "test-cluster")`,
+            // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+            // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+            // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+            // the flat copy when the values match.
+            `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
             `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
             `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
             `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -415,6 +425,11 @@ allows you to set a timeout:
           statements = [
             `set(attributes["cluster"], "test-cluster")`,
             `set(attributes["k8s.cluster.name"], "test-cluster")`,
+            // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+            // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+            // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+            // the flat copy when the values match.
+            `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
             `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
             `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
             `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -527,7 +542,7 @@ allows you to set a timeout:
           logs = [otelcol.exporter.otlp.test.input]
           traces = [otelcol.exporter.otlp.test.input]
         }
-      }
+      } // otelcol.processor.batch "test"
       otelcol.exporter.otlp "test" {
         client {
           timeout = "30s"
@@ -603,6 +618,11 @@ allows you to set per-signal paths when using http:
           statements = [
             `set(attributes["cluster"], "test-cluster")`,
             `set(attributes["k8s.cluster.name"], "test-cluster")`,
+            // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+            // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+            // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+            // the flat copy when the values match.
+            `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
             `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
             `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
             `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -715,7 +735,7 @@ allows you to set per-signal paths when using http:
           logs = [otelcol.exporter.otlphttp.test.input]
           traces = [otelcol.exporter.otlphttp.test.input]
         }
-      }
+      } // otelcol.processor.batch "test"
       otelcol.exporter.otlphttp "test" {
         client {
           endpoint = "http://custom-backend.monitoring.svc.cluster.local:4318"
@@ -790,6 +810,11 @@ allows you to use basic authentication:
           statements = [
             `set(attributes["cluster"], "test-cluster")`,
             `set(attributes["k8s.cluster.name"], "test-cluster")`,
+            // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+            // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+            // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+            // the flat copy when the values match.
+            `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
             `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
             `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
             `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -902,7 +927,7 @@ allows you to use basic authentication:
           logs = [otelcol.exporter.otlp.test.input]
           traces = [otelcol.exporter.otlp.test.input]
         }
-      }
+      } // otelcol.processor.batch "test"
       otelcol.exporter.otlp "test" {
         client {
           endpoint = "https://otlp.example.com"
@@ -988,6 +1013,11 @@ allows you to use basic authentication with a numeric username:
           statements = [
             `set(attributes["cluster"], "test-cluster")`,
             `set(attributes["k8s.cluster.name"], "test-cluster")`,
+            // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+            // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+            // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+            // the flat copy when the values match.
+            `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
             `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
             `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
             `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -1100,7 +1130,7 @@ allows you to use basic authentication with a numeric username:
           logs = [otelcol.exporter.otlp.test.input]
           traces = [otelcol.exporter.otlp.test.input]
         }
-      }
+      } // otelcol.processor.batch "test"
       otelcol.exporter.otlp "test" {
         client {
           endpoint = "https://otlp.example.com"
@@ -1186,6 +1216,11 @@ creates the Alloy components for an OTLP destination:
           statements = [
             `set(attributes["cluster"], "test-cluster")`,
             `set(attributes["k8s.cluster.name"], "test-cluster")`,
+            // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+            // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+            // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+            // the flat copy when the values match.
+            `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
             `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
             `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
             `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -1298,7 +1333,7 @@ creates the Alloy components for an OTLP destination:
           logs = [otelcol.exporter.otlp.test.input]
           traces = [otelcol.exporter.otlp.test.input]
         }
-      }
+      } // otelcol.processor.batch "test"
       otelcol.exporter.otlp "test" {
         client {
           endpoint = "https://otlp.example.com"
@@ -1373,6 +1408,11 @@ sends to the memory limiter when the batch processor is disabled:
           statements = [
             `set(attributes["cluster"], "test-cluster")`,
             `set(attributes["k8s.cluster.name"], "test-cluster")`,
+            // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+            // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+            // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+            // the flat copy when the values match.
+            `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
             `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
             `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
             `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -1478,7 +1518,8 @@ sends to the memory limiter when the batch processor is disabled:
 
       otelcol.processor.memory_limiter "test" {
         check_interval = "1s"
-        limit = "0MiB"
+        limit_percentage = 80
+        spike_limit_percentage = 20
 
         output {
           metrics = [otelcol.exporter.otlp.test.input]

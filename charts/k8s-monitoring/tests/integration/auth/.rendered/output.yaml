@@ -526,6 +526,11 @@ data:
         statements = [
           `set(attributes["cluster"], "auth-integration-test")`,
           `set(attributes["k8s.cluster.name"], "auth-integration-test")`,
+          // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+          // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+          // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+          // the flat copy when the values match.
+          `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
           `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
           `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
           `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -550,7 +555,7 @@ data:
       output {
         metrics = [otelcol.exporter.otlphttp.prometheus_otlp_noauth.input]
       }
-    }
+    } // otelcol.processor.batch "prometheus_otlp_noauth"
     otelcol.exporter.otlphttp "prometheus_otlp_noauth" {
       client {
         endpoint = "http://prometheus-server.prometheus.svc:9090/api/v1/otlp"
@@ -620,6 +625,11 @@ data:
         statements = [
           `set(attributes["cluster"], "auth-integration-test")`,
           `set(attributes["k8s.cluster.name"], "auth-integration-test")`,
+          // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+          // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+          // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+          // the flat copy when the values match.
+          `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
           `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
           `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
           `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -644,7 +654,7 @@ data:
       output {
         metrics = [otelcol.exporter.otlphttp.prometheus_otlp_basicauth.input]
       }
-    }
+    } // otelcol.processor.batch "prometheus_otlp_basicauth"
     otelcol.exporter.otlphttp "prometheus_otlp_basicauth" {
       client {
         endpoint = "http://nginx-auth-gateway.default.svc/metrics/basic/api/v1/otlp"
@@ -726,6 +736,11 @@ data:
         statements = [
           `set(attributes["cluster"], "auth-integration-test")`,
           `set(attributes["k8s.cluster.name"], "auth-integration-test")`,
+          // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+          // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+          // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+          // the flat copy when the values match.
+          `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
           `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
           `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
           `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -750,7 +765,7 @@ data:
       output {
         metrics = [otelcol.exporter.otlphttp.prometheus_otlp_bearer_token.input]
       }
-    }
+    } // otelcol.processor.batch "prometheus_otlp_bearer_token"
     otelcol.exporter.otlphttp "prometheus_otlp_bearer_token" {
       client {
         endpoint = "http://nginx-auth-gateway.default.svc/metrics/bearer/api/v1/otlp"
