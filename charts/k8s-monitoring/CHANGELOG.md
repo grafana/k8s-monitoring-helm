@@ -5,6 +5,7 @@
 *   Fix the incorrect `job` label on nodeLogs journal logs by re-asserting it in the `loki.process` static labels stage, working around an Alloy `loki.source.journal` regression that ignores the explicitly-set `job` label. Backport of #3019. (@petewall)
 *   Use `sys.env()` instead of the deprecated `env()` for the service graph collector's `collector_id` label, so `alloy validate` accepts the config. Backport of #3223. (#3222) (@nobbs)
 *   Fix the OTLP destination rendering an invalid Alloy config when `processors.batch.enabled` is `false`. Backport of #3221. (#3220) (@nobbs)
+*   Fix the memory limiter processor for OTLP destinations and Application Observability failing to load when enabled without a `limit`. It now defaults to `limitPercentage: 80` and `spikeLimitPercentage: 20`, a fixed `limit` takes precedence when set, and the chart fails with guidance if neither is valid. Backport of #3234. (@TylerHelmuth)
 *   Add the missing `loki_canary_*` metrics to the Loki integration default allow list. Backport of #3081. (#3080) (@julian-waibel)
 *   Convert the `span.metrics.skip` resource attribute from a string to a boolean in OTLP destinations, so injected SDK values (`"true"`/`"false"`) are honored. Backport of #3147. (@petewall)
 *   Update Alloy Operator to 0.9.4, Beyla to 1.16.21, kube-state-metrics to 9.1.0, Node Exporter to 6.0.0, Windows Exporter to 0.14.0, OpenCost to 2.5.35, and Prometheus Operator CRDs to 33.0.2. (@petewall)
