@@ -6,6 +6,7 @@
 *   Add the missing `loki_canary_*` metrics to the Loki integration default allow list. Backport of #3081. (#3080) (@julian-waibel)
 *   Convert the `span.metrics.skip` resource attribute from a string to a boolean in OTLP destinations, so injected SDK values (`"true"`/`"false"`) are honored. Backport of #3147. (@petewall)
 *   Update Alloy Operator to 0.9.4, Beyla to 1.16.21, kube-state-metrics to 9.1.0, Node Exporter to 6.0.0, Windows Exporter to 0.14.0, OpenCost to 2.5.35, and Prometheus Operator CRDs to 33.0.2. (@petewall)
+*   Remove Node Exporter's `defaultArgs` (added in Node Exporter chart 6.0.0) and disable its `prometheusScrape` annotation, preserving existing behavior. Without this, `--collector.filesystem.fs-types-exclude` was passed twice and the Node Exporter pods failed to start. (@petewall)
 
 ## 3.8.13
 
