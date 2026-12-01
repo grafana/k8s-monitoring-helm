@@ -45,6 +45,7 @@ Settings for each primary Alloy instance come from several potential sources, in
 | includeDestinations | list | `[]` | Include the configuration components for these destinations. Configuration is already added for destinations used By enabled features on this collector. This is useful when referencing destinations in the extraConfig. |
 | labels | object | `{}` | Labels to add to the Alloy Custom Resource. These labels are not added to the workload or Pod. |
 | liveDebugging.enabled | bool | `false` | Enable live debugging for the Alloy instance. Requires stability level to be set to "experimental". |
+| namespace | string | `""` | Namespace for this collector's Alloy instance, ConfigMap, and related resources. Defaults to `global.namespaceOverride`, or the Helm release namespace. An existing collector `namespaceOverride` takes precedence. The namespace must already exist and the Alloy Operator must watch it. |
 | presets | list | `[]` | The list of Alloy configuration presets, which sets common Alloy configurations. Multiple presets can be set, with the latter ones overwriting former ones. See https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/docs/collectors/presets/ for the list of available presets. |
 
 ### Extra Service

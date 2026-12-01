@@ -17,7 +17,7 @@
     {{- if or (eq $resolver "dns") (eq $resolver "static") }}
       {{- $collectorValues = mergeOverwrite $collectorValues (dict "service" (dict "clusterIP" "None")) }}
     {{- end }}
-    {{- $values := dict "Values" $.Values "Files" $.Files "Capabilities" $.Capabilities "collectorName" $collectorName "collectorValues" $collectorValues }}
+    {{- $values := dict "Values" $.Values "Files" $.Files "Release" $.Release "Capabilities" $.Capabilities "collectorName" $collectorName "collectorValues" $collectorValues }}
     {{- $alloyValues := include "collector.alloy.values" $values | fromYaml }}
 
     {{- /* Destination components*/}}
@@ -80,7 +80,7 @@ apiVersion: collectors.grafana.com/v1alpha1
 kind: Alloy
 metadata:
   name: {{ $collectorName }}
-  namespace: {{ include "helper.namespace" $ }}
+  namespace: {{ include "collector.alloy.namespace" $values }}
   annotations:
     helm.sdk.operatorframework.io/uninstall-wait: "true"
   {{- with $alloyValues.annotations }}

@@ -37,7 +37,7 @@
 {{- with merge $collectorValues.remoteConfig (dict "type" "remoteConfig" "name" (printf "%s-remote-cfg" .collectorName)) }}
   {{- if .enabled }}
     {{- if eq (include "secrets.usesKubernetesSecret" .) "true" }}
-      {{- include "secret.alloy" (deepCopy $ | merge (dict "object" .)) | nindent 0 }}
+      {{- include "secret.alloy" (deepCopy $ | merge (dict "object" . "collectorNamespace" (include "collector.alloy.namespace" $))) | nindent 0 }}
     {{- end }}
 remotecfg {
 {{- if .collectorIdFrom }}
@@ -45,9 +45,9 @@ remotecfg {
 {{- else if .collectorId }}
   id = {{ .collectorId | quote }}
 {{- else if eq $collectorType "daemonset" }}
-  id = string.format("{{ $.Release.Name }}-%s-%s-%s-%s", {{ $.Values.cluster.nameFrom | default ($.Values.cluster.name | quote) }}, {{ $.Release.Namespace | quote }}, {{ $.collectorName | quote }}, sys.env("K8S_NODE_NAME"))
+  id = string.format("{{ $.Release.Name }}-%s-%s-%s-%s", {{ $.Values.cluster.nameFrom | default ($.Values.cluster.name | quote) }}, {{ include "collector.alloy.namespace" $ | quote }}, {{ $.collectorName | quote }}, sys.env("K8S_NODE_NAME"))
 {{- else }}
-  id = string.format("{{ $.Release.Name }}-%s-%s-%s", {{ $.Values.cluster.nameFrom | default ($.Values.cluster.name | quote) }}, {{ $.Release.Namespace | quote }}, constants.hostname)
+  id = string.format("{{ $.Release.Name }}-%s-%s-%s", {{ $.Values.cluster.nameFrom | default ($.Values.cluster.name | quote) }}, {{ include "collector.alloy.namespace" $ | quote }}, constants.hostname)
 {{- end }}
 {{- if $remoteConfigBlockNameFrom }}
   name = {{ $remoteConfigBlockNameFrom }}
@@ -113,7 +113,7 @@ remotecfg {
 {{- $attributes = merge $attributes (dict "source" $.Chart.Name) }}
 {{- $attributes = merge $attributes (dict "sourceVersion" $.Chart.Version) }}
 {{- $attributes = merge $attributes (dict "release" $.Release.Name) }}
-{{- $attributes = merge $attributes (dict "namespace" (include "helper.namespace" $)) }}
+{{- $attributes = merge $attributes (dict "namespace" (include "collector.alloy.namespace" $)) }}
 {{- $attributes = merge $attributes (dict "workloadName" $.collectorName) }}
 {{- $attributes = merge $attributes (dict "workloadType" $collectorValues.controller.type) }}
 {{- if .presetsAttribute }}
