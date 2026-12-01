@@ -142,7 +142,9 @@ jobs:
 
       - name: Set Azure default resource group
         if: ${{ steps.check-cluster-config.outputs.cluster-type == 'aks' }}
-        run: az configure --defaults group="${{ fromJSON(steps.get-azure-credentials.outputs.secrets).AZURE_RESOURCE_GROUP }}"
+        run: az configure --defaults group="${AZURE_RESOURCE_GROUP}"
+        env:
+          AZURE_RESOURCE_GROUP: ${{ fromJSON(steps.get-azure-credentials.outputs.secrets).AZURE_RESOURCE_GROUP }}
 
       # Amazon EKS cluster tests only
       - name: Setup eksctl CLI
@@ -178,13 +180,11 @@ jobs:
       # OpenShift clusters only
       - name: Setup OpenShift Installer CLI
         if: ${{ steps.check-cluster-config.outputs.cluster-type == 'openshift' }}
-        uses: robinraju/release-downloader@28fc21f50d76778e7023361aa1f863e717d3d56f  # v1.13
-        with:
-          repository: okd-project/okd
-          latest: true
-          fileName: openshift-install-linux-[.0-9]*.tar.gz
-          extract: true
-          out-file-path: /usr/local/bin
+        run: |
+          gh release download --repo okd-project/okd --pattern 'openshift-install-linux-[.0-9]*.tar.gz' --dir /tmp/openshift-install
+          sudo tar -xzf /tmp/openshift-install/openshift-install-linux-*.tar.gz -C /usr/local/bin
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       # Google GKE or OpenShift clusters only
       - name: Fetch GCP Credentials from Vault
@@ -207,6 +207,7 @@ jobs:
         if: ${{ steps.check-cluster-config.outputs.cluster-type == 'gke' || steps.check-cluster-config.outputs.cluster-type == 'gke-autopilot' || steps.check-cluster-config.outputs.cluster-type == 'openshift' }}
         uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db  # v3.0.1
         with:
+          version: 570.0.0
           install_components: gke-gcloud-auth-plugin
 
       # Set up Grafana Cloud credentials
