@@ -60,29 +60,30 @@ collector.
 
 ### Feature collector assignment
 
-In v3, each feature defaulted `collector` to a fixed Alloy instance (`alloy-metrics`, `alloy-logs`,
-`alloy-singleton`, `alloy-receiver`, or `alloy-profiles`). In v4, that default is empty. The chart assigns a
-collector automatically only when exactly one collector is defined. If you define more than one collector, every
-enabled feature must set `collector` explicitly.
+In v3, Auto-Instrumentation used `alloy-metrics` by default, and Application Observability used `alloy-receiver`.
+In v4, both features use the sole enabled collector if you omit `collector`. Entries with `enabled: false` are
+excluded. With multiple enabled collectors, set `autoInstrumentation.collector` and `applicationObservability.collector`
+for the features you enable. Omitting `autoInstrumentation.collector` gives the error
+`The Auto-Instrumentation feature requires a collector to be assigned.`
 
-This commonly shows up with Auto-Instrumentation. A typical v3 values file enabled Beyla with only
-`autoInstrumentation.enabled: true` and relied on the `alloy-metrics` default. After converting collectors to a
-map, the same setup often defines both `alloy-metrics` and `alloy-receiver` (for Application Observability traces)
-and then fails with:
-
-```text
-The Auto-Instrumentation feature requires a collector to be assigned.
-Please assign one by setting the following:
-autoInstrumentation:
-  collector: alloy-metrics or alloy-receiver
-```
+Other features support more granular assignments. You can set a collector per instance under `integrations` or per
+sub-feature under `hostMetrics` and `profiling`. Self-Reporting can choose a collector automatically even when
+several are enabled.
 
 Before (v3):
 
 ```yaml
+cluster:
+  name: my-cluster
+
+destinations:
+  - name: otlp-gateway
+    type: otlp
+    protocol: http
+    url: http://otlp-gateway.example.com:4318
+
 autoInstrumentation:
   enabled: true
-# collector defaulted to alloy-metrics
 
 applicationObservability:
   enabled: true
@@ -95,11 +96,26 @@ alloy-metrics:
   enabled: true
 alloy-receiver:
   enabled: true
+  alloy:
+    extraPorts:
+      - name: otlp-grpc
+        port: 4317
+        targetPort: 4317
+        protocol: TCP
 ```
 
 After (v4):
 
 ```yaml
+cluster:
+  name: my-cluster
+
+destinations:
+  otlp-gateway:
+    type: otlp
+    protocol: http
+    url: http://otlp-gateway.example.com:4318
+
 autoInstrumentation:
   enabled: true
   collector: alloy-metrics
@@ -119,8 +135,8 @@ collectors:
     presets: [deployment]
 ```
 
-The feature gate is `autoInstrumentation.enabled`. Setting `autoInstrumentation.beyla.enabled` only controls
-whether the Beyla DaemonSet is deployed, and it defaults to `true` once the feature is enabled.
+Use `autoInstrumentation.enabled` to enable the feature. Leave its Beyla dependency enabled to deploy the DaemonSet
+and its metadata cache. See the [Auto-Instrumentation usage guide](charts/feature-auto-instrumentation/README.md#usage).
 
 ### Prometheus Operator Object CRDs removed
 

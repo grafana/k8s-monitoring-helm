@@ -9,52 +9,28 @@ The auto-instrumentation feature deploys Grafana Beyla to automatically instrume
 
 ## Usage
 
-The feature gate is `autoInstrumentation.enabled`. Enabling it deploys Grafana Beyla as its own DaemonSet and configures
-the assigned collector to scrape that DaemonSet. `autoInstrumentation.beyla.enabled` only controls the DaemonSet, and
-it defaults to `true` when the feature is enabled. Beyla is not embedded in the Alloy collector in this chart.
+Set `autoInstrumentation.enabled: true` to enable the feature. The Beyla subchart deploys a DaemonSet that
+instruments applications. The assigned Alloy collector discovers the Beyla pods and scrapes their metrics.
 
-The Beyla Kubernetes metadata cache is a separate Deployment, `beyla-k8s-cache`. Auto-Instrumentation deploys it by
-default (`autoInstrumentation.beyla.k8sCache.replicas: 1`) so the Beyla DaemonSet pods share one cache instead of each
-querying the Kubernetes API server. Set `replicas` to `0` to skip the cache. This cache is independent of
-`telemetryServices.beyla`, which can deploy a standalone cache and is off by default.
+By default, the Beyla subchart also deploys one replica of the `beyla-k8s-cache` Deployment. The Beyla pods share
+this Kubernetes metadata cache to reduce requests to the API server. Set `autoInstrumentation.beyla.k8sCache.replicas`
+to `0` to omit the cache while keeping the DaemonSet. The standalone cache under `telemetryServices.beyla` is off by
+default.
 
-When exactly one collector is defined, the chart assigns it automatically:
+Leave `autoInstrumentation.beyla.enabled` at its default of `true` while the feature is enabled. Setting it to
+`false` disables the entire Beyla dependency, including its DaemonSet and cache. The parent chart then fails to
+render its Beyla ConfigMap because it uses templates from that dependency.
 
-```yaml
-autoInstrumentation:
-  enabled: true
+When exactly one collector is enabled, both Auto-Instrumentation and Application Observability use it automatically.
+See the [Beyla metrics and traces example](../../docs/examples/features/auto-instrumentation/beyla-metrics-and-traces)
+for a configuration where one Alloy instance scrapes Beyla metrics and receives traces over OTLP.
 
-collectors:
-  alloy-metrics:
-    presets: [clustered, statefulset]
-```
+With multiple enabled collectors, set `autoInstrumentation.collector` to the collector that scrapes Beyla. If you also
+enable Application Observability, set `applicationObservability.collector` to the collector that receives traces.
+The [upgrade guide](../../UPGRADING.md#feature-collector-assignment) shows a configuration with separate collectors.
 
-When more than one collector is defined, set `collector` explicitly. This is the usual case when Application
-Observability is also enabled so Beyla can forward traces:
-
-```yaml
-autoInstrumentation:
-  enabled: true
-  collector: alloy-metrics
-
-applicationObservability:
-  enabled: true
-  collector: alloy-receiver
-  receivers:
-    otlp:
-      grpc:
-        enabled: true
-
-collectors:
-  alloy-metrics:
-    presets: [clustered, statefulset]
-  alloy-receiver:
-    presets: [deployment]
-```
-
-To collect Beyla metrics without forwarding traces, set `beyla.deliverTracesToApplicationObservability: false`.
-
-See the [upgrade guide](../../UPGRADING.md#feature-collector-assignment) if you are migrating a v3 values file.
+To turn off automatic trace forwarding to Application Observability, set
+`autoInstrumentation.beyla.deliverTracesToApplicationObservability: false`.
 
 ## Testing
 
