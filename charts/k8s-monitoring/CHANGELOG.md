@@ -3,6 +3,7 @@
 ## Unreleased
 
 *   Treat `loki.secretfilter` as generally available, as Alloy does since v1.20, so secret filtering in the Pod logs features no longer requires the collector's `stabilityLevel: experimental`. (#3250) (@khaykingleb)
+*   Document how to assign Auto-Instrumentation to a collector when upgrading from v3 with multiple enabled collectors. (@skl)
 *   Add dimensions to the span events piece of spanmetrics in the Application Observability feature. (#3233) (@petewall)
 *   Use `sys.env()` instead of the deprecated `env()` for the service graph collector's `collector_id` label, so `alloy validate` accepts the config. (#3222) (@nobbs)
 *   Fix the memory limiter processor for OTLP destinations and Application Observability failing to load when enabled without a `limit`. It now defaults to `limitPercentage: 80` and `spikeLimitPercentage: 20`, a fixed `limit` takes precedence when set, and the chart fails with guidance if neither is valid. (@TylerHelmuth)
