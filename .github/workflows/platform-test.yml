@@ -144,7 +144,7 @@ jobs:
         if: ${{ steps.check-cluster-config.outputs.cluster-type == 'aks' }}
         run: az configure --defaults group="${AZURE_RESOURCE_GROUP}"
         env:
-          AZURE_RESOURCE_GROUP: ${{ fromJSON(steps.get-azure-credentials.outputs.secrets).AZURE_RESOURCE_GROUP }}
+          AZURE_RESOURCE_GROUP: ${{ fromJSON(steps.get-azure-credentials.outputs.secrets || '{}').AZURE_RESOURCE_GROUP }}
 
       # Amazon EKS cluster tests only
       - name: Setup eksctl CLI
