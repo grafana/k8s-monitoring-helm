@@ -55,6 +55,89 @@ collectors:
   alloy-singleton: {}
 ```
 
+The previous top-level keys such as `alloy-metrics` and `alloy-logs` are ignored. They do not create a
+collector.
+
+### Feature collector assignment
+
+In v3, Auto-Instrumentation used `alloy-metrics` by default, and Application Observability used `alloy-receiver`.
+In v4, both features use the sole enabled collector if you omit `collector`. Entries with `enabled: false` are
+excluded. With multiple enabled collectors, set `autoInstrumentation.collector` and `applicationObservability.collector`
+for the features you enable. Omitting `autoInstrumentation.collector` gives the error
+`The Auto-Instrumentation feature requires a collector to be assigned.`
+
+Other features support more granular assignments. You can set a collector per instance under `integrations` or per
+sub-feature under `hostMetrics` and `profiling`. Self-Reporting can choose a collector automatically even when
+several are enabled.
+
+Before (v3):
+
+```yaml
+cluster:
+  name: my-cluster
+
+destinations:
+  - name: otlp-gateway
+    type: otlp
+    protocol: http
+    url: http://otlp-gateway.example.com:4318
+
+autoInstrumentation:
+  enabled: true
+
+applicationObservability:
+  enabled: true
+  receivers:
+    otlp:
+      grpc:
+        enabled: true
+
+alloy-metrics:
+  enabled: true
+alloy-receiver:
+  enabled: true
+  alloy:
+    extraPorts:
+      - name: otlp-grpc
+        port: 4317
+        targetPort: 4317
+        protocol: TCP
+```
+
+After (v4):
+
+```yaml
+cluster:
+  name: my-cluster
+
+destinations:
+  otlp-gateway:
+    type: otlp
+    protocol: http
+    url: http://otlp-gateway.example.com:4318
+
+autoInstrumentation:
+  enabled: true
+  collector: alloy-metrics
+
+applicationObservability:
+  enabled: true
+  collector: alloy-receiver
+  receivers:
+    otlp:
+      grpc:
+        enabled: true
+
+collectors:
+  alloy-metrics:
+    presets: [clustered, statefulset]
+  alloy-receiver:
+    presets: [deployment]
+```
+
+Use `autoInstrumentation.enabled` to enable the feature. Leave its Beyla dependency enabled to deploy the DaemonSet
+and its metadata cache. See the [Auto-Instrumentation usage guide](charts/feature-auto-instrumentation/README.md#usage).
+
 ### Prometheus Operator Object CRDs removed
 
 Prometheus Operator Object CRDs (ServiceMonitor, PodMonitor, Probe) are no longer bundled with this chart. If you use

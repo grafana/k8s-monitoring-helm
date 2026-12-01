@@ -16,6 +16,13 @@ Each collector is defined under the `collectors` key, with a name you choose. Fe
 collectors by name (for example, `clusterEvents.collector: alloy-singleton`), so the collector must exist before a
 feature can use it.
 
+When exactly one collector is enabled, features use it by default. A collector entry is enabled unless it sets
+`enabled: false`. With multiple enabled collectors, set `collector` for features such as Auto-Instrumentation and
+Application Observability. You can also set a collector per integration instance or per sub-feature under
+`hostMetrics` and `profiling`. Self-Reporting can choose among enabled collectors automatically.
+
+See the [upgrade guide](../../UPGRADING.md#feature-collector-assignment) for a v3 to v4 example.
+
 ```yaml
 collectors:
   <collector name>:
