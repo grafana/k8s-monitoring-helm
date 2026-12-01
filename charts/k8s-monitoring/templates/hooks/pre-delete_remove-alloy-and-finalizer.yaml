@@ -22,11 +22,12 @@
   {{- $imageRegistry = (index .Values.global "image").registry }}
 {{- end }}
 
-{{- $alloyNames := list }}
+{{- $alloyNames := dict }}
 {{/* Standard Alloy collectors */}}
 {{- range $collectorName := include "collectors.list.enabled" . | fromYamlArray }}
   {{- $values := (dict "Values" $.Values "Release" $.Release "collectorName" $collectorName) }}
-  {{- $alloyNames = append $alloyNames (include "collector.alloy.fullname" $values) }}
+  {{- $namespace := include "collector.alloy.namespace" $values }}
+  {{- $_ := set $alloyNames $namespace (append (get $alloyNames $namespace | default list) (include "collector.alloy.fullname" $values)) }}
 {{- end }}
 
 {{- range $destinationName, $destination := (include "destinations.getEnabled" .Values.destinations | fromYaml) }}
@@ -35,13 +36,15 @@
     {{- if eq (include "destinations.otlp.isTailSamplingEnabled" $destination) "true" }}
       {{- $maxLength := 51 }}{{/* This limit is from the `controller-revision-hash` pod label value*/}}
       {{- $collectorName := printf "%s-%s" $.Release.Name (include "helper.k8s_name" (printf "%s-sampler" $destinationName)) | trunc $maxLength | trimSuffix "-" | lower }}
-      {{- $alloyNames = append $alloyNames $collectorName }}
+      {{- $namespace := include "collector.alloy.namespace" (dict "Values" $.Values "Release" $.Release "collectorName" $collectorName "collectorValues" ($destination.processors.tailSampling.collector | default dict)) }}
+      {{- $_ := set $alloyNames $namespace (append (get $alloyNames $namespace | default list) $collectorName) }}
     {{- end }}
     {{/* Service graph metrics Alloy instances */}}
     {{- if eq (include "destinations.otlp.isServiceGraphsEnabled" $destination) "true" }}
       {{- $maxLength := 51 }}{{/* This limit is from the `controller-revision-hash` pod label value*/}}
       {{- $collectorName := printf "%s-%s" $.Release.Name (include "helper.k8s_name" (printf "%s-servicegraph" $destinationName)) | trunc $maxLength | trimSuffix "-" | lower }}
-      {{- $alloyNames = append $alloyNames $collectorName }}
+      {{- $namespace := include "collector.alloy.namespace" (dict "Values" $.Values "Release" $.Release "collectorName" $collectorName "collectorValues" ($destination.processors.serviceGraphMetrics.collector | default dict)) }}
+      {{- $_ := set $alloyNames $namespace (append (get $alloyNames $namespace | default list) $collectorName) }}
     {{- end }}
   {{- end }}
 {{- end }}
@@ -89,7 +92,8 @@ spec:
       {{- end }}
       {{- if $alloyNames }}
       initContainers:
-        - name: delete-alloy-instances
+      {{- range $index, $namespace := keys $alloyNames | sortAlpha }}
+        - name: {{ ternary "delete-alloy-instances" (printf "delete-alloy-instances-%d" $index) (eq (len $alloyNames) 1) }}
           {{- with $jobSettings.image }}
             {{- if .digest }}
           image: "{{ $imageRegistry }}/{{ .repository }}@{{ .digest }}"
@@ -102,8 +106,11 @@ spec:
             - kubectl
           args:
             - delete
-          {{- range $alloyName := $alloyNames }}
+          {{- range $alloyName := get $alloyNames $namespace }}
             - alloy/{{ $alloyName }}
+          {{- end }}
+          {{- if or (ne $namespace (include "helper.namespace" $)) (gt (len $alloyNames) 1) }}
+            - --namespace={{ $namespace }}
           {{- end }}
             - --ignore-not-found=true
             - --wait=true
@@ -114,6 +121,7 @@ spec:
           {{- with $jobSettings.securityContext }}
           securityContext:{{ toYaml . | nindent 12 }}
           {{- end }}
+      {{- end }}
       {{- end }}
       containers:
         - name: remove-finalizers
@@ -163,9 +171,11 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
     verbs: ["get", "list", "watch", "patch"]
+{{- if hasKey $alloyNames (include "helper.namespace" .) }}
   - apiGroups: ["collectors.grafana.com"]
     resources: ["alloys"]
     verbs: ["get", "list", "watch", "delete"]
+{{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -184,4 +194,40 @@ roleRef:
   kind: Role
   name: {{ $jobName }}
   apiGroup: rbac.authorization.k8s.io
+{{- range $namespace := keys $alloyNames | sortAlpha }}
+{{- if ne $namespace (include "helper.namespace" $) }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $jobName }}
+  namespace: {{ $namespace }}
+  annotations:
+    helm.sh/hook: pre-delete
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+rules:
+  - apiGroups: ["collectors.grafana.com"]
+    resources: ["alloys"]
+    verbs: ["get", "list", "watch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $jobName }}
+  namespace: {{ $namespace }}
+  annotations:
+    helm.sh/hook: pre-delete
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+subjects:
+  - kind: ServiceAccount
+    name: {{ $jobName }}
+    namespace: {{ include "helper.namespace" $ }}
+roleRef:
+  kind: Role
+  name: {{ $jobName }}
+  apiGroup: rbac.authorization.k8s.io
+{{- end }}
+{{- end }}
 {{- end }}

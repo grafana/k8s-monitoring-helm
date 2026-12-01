@@ -409,15 +409,16 @@ otelcol.exporter.loadbalancing {{ printf "%s_sampler" (include "helper.alloy_nam
   resolver {
     {{- $maxLength := 51 }}{{/* This limit is from the `controller-revision-hash` pod label value*/}}
     {{- $collectorName := printf "%s-%s" $.Release.Name (include "helper.k8s_name" (printf "%s-sampler" $.destinationName)) | trunc $maxLength | trimSuffix "-" | lower }}
+    {{- $collectorNamespace := include "collector.alloy.namespace" (dict "Values" $.Values "Release" $.Release "collectorName" $collectorName "collectorValues" (.processors.tailSampling.collector | default dict)) }}
 {{- if eq .processors.tailSampling.loadBalancer.resolver "kubernetes" }}
     kubernetes {
-      service = "{{ $collectorName }}"
+      service = "{{ $collectorName }}{{ if ne $collectorNamespace (include "collector.alloy.namespace" $) }}.{{ $collectorNamespace }}{{ end }}"
       ports   = [4317]
       timeout = {{ .processors.tailSampling.loadBalancer.timeout | quote }}
     }
 {{- else if eq .processors.tailSampling.loadBalancer.resolver "dns" }}
     dns {
-      hostname = "{{ $collectorName }}.{{ include "helper.namespace" $ }}.svc.cluster.local"
+      hostname = "{{ $collectorName }}.{{ $collectorNamespace }}.svc.cluster.local"
       port     = "4317"
       timeout = {{ .processors.tailSampling.loadBalancer.timeout | quote }}
     }
@@ -426,7 +427,7 @@ otelcol.exporter.loadbalancing {{ printf "%s_sampler" (include "helper.alloy_nam
       hostnames = [
 {{- $replicas := int (dig "collector" "controller" "replicas" 1 .processors.tailSampling) }}
 {{- range $i := until $replicas }}
-        "{{ $collectorName }}-{{ $i }}.{{ $collectorName }}.{{ include "helper.namespace" $ }}.svc.cluster.local:4317",
+        "{{ $collectorName }}-{{ $i }}.{{ $collectorName }}.{{ $collectorNamespace }}.svc.cluster.local:4317",
 {{- end }}
       ]
     }
@@ -450,15 +451,16 @@ otelcol.exporter.loadbalancing {{ printf "%s_servicegraph" (include "helper.allo
   resolver {
     {{- $maxLength := 51 }}{{/* This limit is from the `controller-revision-hash` pod label value*/}}
     {{- $collectorName := printf "%s-%s" $.Release.Name (include "helper.k8s_name" (printf "%s-servicegraph" $.destinationName)) | trunc $maxLength | trimSuffix "-" | lower }}
+    {{- $collectorNamespace := include "collector.alloy.namespace" (dict "Values" $.Values "Release" $.Release "collectorName" $collectorName "collectorValues" (.processors.serviceGraphMetrics.collector | default dict)) }}
 {{- if eq .processors.serviceGraphMetrics.loadBalancer.resolver "kubernetes" }}
     kubernetes {
-      service = "{{ $collectorName }}"
+      service = "{{ $collectorName }}{{ if ne $collectorNamespace (include "collector.alloy.namespace" $) }}.{{ $collectorNamespace }}{{ end }}"
       ports   = [4317]
       timeout = {{ .processors.serviceGraphMetrics.loadBalancer.timeout | quote }}
     }
 {{- else if eq .processors.serviceGraphMetrics.loadBalancer.resolver "dns" }}
     dns {
-      hostname = "{{ $collectorName }}.{{ include "helper.namespace" $ }}.svc.cluster.local"
+      hostname = "{{ $collectorName }}.{{ $collectorNamespace }}.svc.cluster.local"
       port     = "4317"
       timeout = {{ .processors.serviceGraphMetrics.loadBalancer.timeout | quote }}
     }
@@ -467,7 +469,7 @@ otelcol.exporter.loadbalancing {{ printf "%s_servicegraph" (include "helper.allo
       hostnames = [
 {{- $replicas := int (dig "collector" "controller" "replicas" 1 .processors.serviceGraphMetrics) }}
 {{- range $i := until $replicas }}
-        "{{ $collectorName }}-{{ $i }}.{{ $collectorName }}.{{ include "helper.namespace" $ }}.svc.cluster.local:4317",
+        "{{ $collectorName }}-{{ $i }}.{{ $collectorName }}.{{ $collectorNamespace }}.svc.cluster.local:4317",
 {{- end }}
       ]
     }

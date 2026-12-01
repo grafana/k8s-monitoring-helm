@@ -193,6 +193,6 @@ remote.kubernetes.secret.{{ include "helper.alloy_name" $objectName }}.data[{{ $
 {{- if $secretNamespace -}}
   {{- $secretNamespace -}}
 {{- else -}}
-  {{- include "helper.namespace" . -}}
+  {{- .collectorNamespace | default (include "helper.namespace" .) -}}
 {{- end }}
 {{- end }}

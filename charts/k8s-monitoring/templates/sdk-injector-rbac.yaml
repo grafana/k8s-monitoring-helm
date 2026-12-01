@@ -23,7 +23,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: {{ include "sdkInjector.alloyConfigMapWriterRoleName" $values }}
-  namespace: {{ include "helper.namespace" $ }}
+  namespace: {{ include "collector.alloy.namespace" $values }}
   labels:{{ include "collector.alloy.labels" $values | trim | nindent 4 }}
     app.kubernetes.io/component: rbac
 rules:
@@ -35,7 +35,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: {{ include "sdkInjector.alloyConfigMapWriterRoleName" $values }}
-  namespace: {{ include "helper.namespace" $ }}
+  namespace: {{ include "collector.alloy.namespace" $values }}
   labels:{{ include "collector.alloy.labels" $values | trim | nindent 4 }}
     app.kubernetes.io/component: rbac
 roleRef:
@@ -45,6 +45,6 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: {{ include "collector.alloy.serviceAccountName" $values }}
-    namespace: {{ include "helper.namespace" $ }}
+    namespace: {{ include "collector.alloy.namespace" $values }}
 {{- end }}
 {{- end }}
