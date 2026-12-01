@@ -18,6 +18,14 @@ This example wires up the full zero-code SDK injection pipeline:
 4.  The injected SDK sends its telemetry to the Application Observability OTLP receiver, which forwards it to your
     destinations.
 
+On a fresh installation, start the controller before Beyla so its validating webhook can accept Beyla's first
+injection ConfigMap. From this example directory, run:
+
+```shell
+helm upgrade --install k8smon ../../../.. -f values.yaml --set autoInstrumentation.enabled=false --wait
+helm upgrade k8smon ../../../.. -f values.yaml --wait
+```
+
 The chart's OTLP destinations convert the `span.metrics.skip` resource attribute from the strings `"true"` and `"false"`
 to booleans before exporting traces. This also applies to custom pipelines using those destinations, without requiring
 the `applicationObservability` or `autoInstrumentation` features. IHub pipelines delivered through remote configuration
