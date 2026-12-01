@@ -62,7 +62,7 @@ tests:
       - matchSnapshot:
           path: data["config.alloy"]
 
-  - it: requires experimental stability level if secret filtering is enabled
+  - it: renders secret filtering at the default stability level
     template: alloy-config.yaml
     set:
       cluster:
@@ -79,14 +79,8 @@ tests:
         alloy-logs:
           presets: [filesystem-log-reader, daemonset]
     asserts:
-      - failedTemplate:
-          errorMessage: |-
-            The Alloy collector "alloy-logs" is using a component which is not available in its current stability level (generally-available):
-              - loki.secretfilter (experimental)
-
-            Please set the stability level to "experimental" to use this configuration, or adjust the configuration to remove these components.
-
-            collectors:
-              alloy-logs:
-                alloy:
-                  stabilityLevel: experimental
+      - isKind:
+          of: ConfigMap
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'loki\.secretfilter "pod_logs" \{'
