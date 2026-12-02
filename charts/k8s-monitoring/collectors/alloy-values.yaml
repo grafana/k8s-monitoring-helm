@@ -73,11 +73,15 @@ remoteConfig:
   collectorIdFrom: ""
 
   # -- A human-readable name for this collector when using remote configuration. If not set, defaults to an empty string.
+  # Fleet Management limits collector names to 64 characters; the chart fails if this value is longer.
   # @section -- Remote Configuration
   name: ""
 
   # -- Raw config for accessing the collector name. Lets you insert raw Alloy references so you can load the name from
-  # any number of places, such as loading values from environment variables.
+  # any number of places, such as loading values from environment variables. Fleet Management limits collector names to
+  # 64 characters, and rejects registration if the evaluated name is longer. The chart cannot check this at render time,
+  # so keep the expression's output short. For example:
+  # `nameFrom: string.format("%s / %s", "metrics", sys.env("K8S_NODE_NAME"))`
   # @section -- Remote Configuration
   nameFrom: ""
 

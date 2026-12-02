@@ -161,6 +161,17 @@ remotecfg {
     {{- $msg = append $msg "            key: <secret key>" }}
     {{- fail (join "\n" $msg) }}
   {{- end }}
+  {{- /* Fleet Management limits collector names to 64 characters (not bytes). nameFrom is evaluated at runtime, so it cannot be checked here. */}}
+  {{- $name := $collectorValues.remoteConfig.name | default "" }}
+  {{- if and (not $collectorValues.remoteConfig.nameFrom) (gt (len (splitList "" $name)) 64) }}
+    {{- $msg := list "" (printf "The remoteConfig.name for the %s collector is %d characters long, but collector names are limited to 64 characters." .collectorName (len (splitList "" $name))) }}
+    {{- $msg = append $msg "Please shorten the name:" }}
+    {{- $msg = append $msg "collectors:" }}
+    {{- $msg = append $msg (printf "  %s:" .collectorName) }}
+    {{- $msg = append $msg "    remoteConfig:" }}
+    {{- $msg = append $msg "      name: <64 characters or fewer>" }}
+    {{- fail (join "\n" $msg) }}
+  {{- end }}
 {{- end }}
 {{- end }}
 
