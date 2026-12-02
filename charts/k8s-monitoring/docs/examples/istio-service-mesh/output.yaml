@@ -6,10 +6,10 @@ metadata:
   name: k8smon-alloy-operator
   namespace: default
   labels:
-    helm.sh/chart: alloy-operator-0.7.1
+    helm.sh/chart: alloy-operator-0.9.4
     app.kubernetes.io/name: alloy-operator
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.14.4"
     app.kubernetes.io/managed-by: Helm
 automountServiceAccountToken: true
 ---
@@ -19,7 +19,7 @@ kind: ServiceAccount
 automountServiceAccountToken: true
 metadata:
   labels:    
-    helm.sh/chart: kube-state-metrics-8.5.0
+    helm.sh/chart: kube-state-metrics-9.1.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: kube-state-metrics
@@ -37,13 +37,13 @@ metadata:
   name: k8smon-node-exporter
   namespace: default
   labels:
-    helm.sh/chart: node-exporter-4.57.0
+    helm.sh/chart: node-exporter-6.0.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: node-exporter
     app.kubernetes.io/name: node-exporter
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.13.1"
     release: k8smon
 automountServiceAccountToken: false
 ---
@@ -54,13 +54,13 @@ metadata:
   name: k8smon-windows-exporter
   namespace: default
   labels:
-    helm.sh/chart: windows-exporter-0.12.8
+    helm.sh/chart: windows-exporter-0.14.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: windows-exporter
     app.kubernetes.io/name: windows-exporter
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "0.31.8"
+    app.kubernetes.io/version: "0.32.1"
     release: k8smon
 ---
 # Source: k8s-monitoring/templates/destination_secret.yaml
@@ -93,13 +93,13 @@ metadata:
   name: k8smon-windows-exporter
   namespace: default
   labels:
-    helm.sh/chart: windows-exporter-0.12.8
+    helm.sh/chart: windows-exporter-0.14.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: windows-exporter
     app.kubernetes.io/name: windows-exporter
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "0.31.8"
+    app.kubernetes.io/version: "0.32.1"
     release: k8smon
 data:
   config.yml: |
@@ -1556,6 +1556,9 @@ data:
           `delete_key(attributes, "container.image.repo_digests")`,
           `delete_key(attributes, "os.description")`,
           `delete_key(attributes, "os.build_id")`,
+          // Injected SDK resource attributes arrive as strings. Normalize the span metrics flag before export.
+          `set(attributes["span.metrics.skip"], true) where attributes["span.metrics.skip"] == "true"`,
+          `set(attributes["span.metrics.skip"], false) where attributes["span.metrics.skip"] == "false"`,
         ]
       }
     
@@ -1572,7 +1575,7 @@ data:
       output {
         traces = [otelcol.exporter.otlp.localtempo.input]
       }
-    }
+    } // otelcol.processor.batch "localtempo"
     otelcol.exporter.otlp "localtempo" {
       client {
         endpoint = "tempo.tempo.svc:4317"
@@ -1600,10 +1603,10 @@ kind: ClusterRole
 metadata:
   name: k8smon-alloy-operator-alloy-manager
   labels:
-    helm.sh/chart: alloy-operator-0.7.1
+    helm.sh/chart: alloy-operator-0.9.4
     app.kubernetes.io/name: alloy-operator
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.14.4"
     app.kubernetes.io/managed-by: Helm
 rules:
   - apiGroups:
@@ -1663,7 +1666,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   labels:    
-    helm.sh/chart: kube-state-metrics-8.5.0
+    helm.sh/chart: kube-state-metrics-9.1.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: kube-state-metrics
@@ -1820,10 +1823,10 @@ kind: ClusterRoleBinding
 metadata:
   name: k8smon-alloy-operator-alloy-manager
   labels:
-    helm.sh/chart: alloy-operator-0.7.1
+    helm.sh/chart: alloy-operator-0.9.4
     app.kubernetes.io/name: alloy-operator
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.14.4"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -1840,10 +1843,10 @@ kind: ClusterRoleBinding
 metadata:
   name: k8smon-alloy-operator
   labels:
-    helm.sh/chart: alloy-operator-0.7.1
+    helm.sh/chart: alloy-operator-0.9.4
     app.kubernetes.io/name: alloy-operator
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.14.4"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -1859,7 +1862,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   labels:    
-    helm.sh/chart: kube-state-metrics-8.5.0
+    helm.sh/chart: kube-state-metrics-9.1.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: kube-state-metrics
@@ -1884,10 +1887,10 @@ metadata:
   name: k8smon-alloy-operator-leader-election-role
   namespace: default
   labels:
-    helm.sh/chart: alloy-operator-0.7.1
+    helm.sh/chart: alloy-operator-0.9.4
     app.kubernetes.io/name: alloy-operator
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.14.4"
     app.kubernetes.io/managed-by: Helm
 rules:
   - apiGroups:
@@ -1929,10 +1932,10 @@ metadata:
   name: k8smon-alloy-operator-leader-election-rolebinding
   namespace: default
   labels:
-    helm.sh/chart: alloy-operator-0.7.1
+    helm.sh/chart: alloy-operator-0.9.4
     app.kubernetes.io/name: alloy-operator
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.14.4"
     app.kubernetes.io/managed-by: Helm
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -1950,10 +1953,10 @@ metadata:
   name: k8smon-alloy-operator
   namespace: default
   labels:
-    helm.sh/chart: alloy-operator-0.7.1
+    helm.sh/chart: alloy-operator-0.9.4
     app.kubernetes.io/name: alloy-operator
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.14.4"
     app.kubernetes.io/managed-by: Helm
 spec:
   type: ClusterIP
@@ -1977,7 +1980,7 @@ metadata:
   name: k8smon-kube-state-metrics
   namespace: default
   labels:    
-    helm.sh/chart: kube-state-metrics-8.5.0
+    helm.sh/chart: kube-state-metrics-9.1.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: kube-state-metrics
@@ -2004,16 +2007,14 @@ metadata:
   name: k8smon-node-exporter
   namespace: default
   labels:
-    helm.sh/chart: node-exporter-4.57.0
+    helm.sh/chart: node-exporter-6.0.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: node-exporter
     app.kubernetes.io/name: node-exporter
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.13.1"
     release: k8smon
-  annotations:
-    prometheus.io/scrape: "false"
 spec:
   type: ClusterIP
   ports:
@@ -2032,13 +2033,13 @@ metadata:
   name: k8smon-windows-exporter
   namespace: default
   labels:
-    helm.sh/chart: windows-exporter-0.12.8
+    helm.sh/chart: windows-exporter-0.14.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: windows-exporter
     app.kubernetes.io/name: windows-exporter
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "0.31.8"
+    app.kubernetes.io/version: "0.32.1"
     release: k8smon
 spec:
   type: ClusterIP
@@ -2059,13 +2060,13 @@ metadata:
   name: k8smon-node-exporter
   namespace: default
   labels:
-    helm.sh/chart: node-exporter-4.57.0
+    helm.sh/chart: node-exporter-6.0.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: node-exporter
     app.kubernetes.io/name: node-exporter
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.13.1"
     release: k8smon
 spec:
   selector:
@@ -2088,7 +2089,7 @@ spec:
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: node-exporter
         app.kubernetes.io/part-of: node-exporter
-        app.kubernetes.io/version: 1.12.1
+        app.kubernetes.io/version: 1.13.1
         release: k8smon
     spec:
       automountServiceAccountToken: false
@@ -2100,7 +2101,7 @@ spec:
       serviceAccountName: k8smon-node-exporter
       containers:
         - name: node-exporter
-          image: quay.io/prometheus/node-exporter:v1.12.1
+          image: quay.io/prometheus/node-exporter:v1.13.1
           imagePullPolicy: IfNotPresent
           args:
             - --path.procfs=/host/proc
@@ -2110,7 +2111,13 @@ spec:
             - --web.listen-address=[$(HOST_IP)]:9100
             - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|ramfs|rpc_pipefs|securityfs|selinuxfs|squashfs|erofs|sysfs|tmpfs|tracefs)$
           securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
             readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
           env:
             - name: HOST_IP
               value: 0.0.0.0
@@ -2128,7 +2135,7 @@ spec:
             initialDelaySeconds: 0
             periodSeconds: 10
             successThreshold: 1
-            timeoutSeconds: 1
+            timeoutSeconds: 5
           readinessProbe:
             failureThreshold: 3
             httpGet:
@@ -2139,7 +2146,7 @@ spec:
             initialDelaySeconds: 0
             periodSeconds: 10
             successThreshold: 1
-            timeoutSeconds: 1
+            timeoutSeconds: 5
           volumeMounts:
             - name: proc
               mountPath: /host/proc
@@ -2186,13 +2193,13 @@ metadata:
   name: k8smon-windows-exporter
   namespace: default
   labels:
-    helm.sh/chart: windows-exporter-0.12.8
+    helm.sh/chart: windows-exporter-0.14.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: windows-exporter
     app.kubernetes.io/name: windows-exporter
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "0.31.8"
+    app.kubernetes.io/version: "0.32.1"
     release: k8smon
 spec:
   selector:
@@ -2209,13 +2216,12 @@ spec:
         cluster-autoscaler.kubernetes.io/safe-to-evict: "true"
         k8s.grafana.com/logs.job: integrations/windows_exporter
       labels:
-        helm.sh/chart: windows-exporter-0.12.8
-        app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/component: metrics
-        app.kubernetes.io/part-of: windows-exporter
-        app.kubernetes.io/name: windows-exporter
         app.kubernetes.io/instance: k8smon
-        app.kubernetes.io/version: "0.31.8"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: windows-exporter
+        app.kubernetes.io/part-of: windows-exporter
+        app.kubernetes.io/version: 0.32.1
         release: k8smon
     spec:
       automountServiceAccountToken: false
@@ -2225,13 +2231,13 @@ spec:
           runAsUserName: NT AUTHORITY\system
       initContainers:
         - name: configure-firewall
-          image: ghcr.io/prometheus-community/windows-exporter:0.31.8
+          image: ghcr.io/prometheus-community/windows-exporter:0.32.1
           command: [ "powershell" ]
           args: [ "New-NetFirewallRule", "-DisplayName", "'windows-exporter'", "-Direction", "inbound", "-Profile", "Any", "-Action", "Allow", "-LocalPort", "9182", "-Protocol", "TCP" ]
       serviceAccountName: k8smon-windows-exporter
       containers:
         - name: windows-exporter
-          image: ghcr.io/prometheus-community/windows-exporter:0.31.8
+          image: ghcr.io/prometheus-community/windows-exporter:0.32.1
           imagePullPolicy: IfNotPresent
           args:
             - --config.file=%CONTAINER_SANDBOX_MOUNT_POINT%/config.yml
@@ -2287,10 +2293,10 @@ metadata:
   name: k8smon-alloy-operator
   namespace: default
   labels:
-    helm.sh/chart: alloy-operator-0.7.1
+    helm.sh/chart: alloy-operator-0.9.4
     app.kubernetes.io/name: alloy-operator
     app.kubernetes.io/instance: k8smon
-    app.kubernetes.io/version: "1.12.1"
+    app.kubernetes.io/version: "1.14.4"
     app.kubernetes.io/managed-by: Helm
 spec:
   replicas: 1
@@ -2301,10 +2307,10 @@ spec:
   template:
     metadata:
       labels:
-        helm.sh/chart: alloy-operator-0.7.1
+        helm.sh/chart: alloy-operator-0.9.4
         app.kubernetes.io/name: alloy-operator
         app.kubernetes.io/instance: k8smon
-        app.kubernetes.io/version: "1.12.1"
+        app.kubernetes.io/version: "1.14.4"
         app.kubernetes.io/managed-by: Helm
     spec:
       serviceAccountName: k8smon-alloy-operator
@@ -2312,7 +2318,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: alloy-operator
-          image: "ghcr.io/grafana/alloy-operator:1.12.1"
+          image: "ghcr.io/grafana/alloy-operator:1.14.4"
           imagePullPolicy: IfNotPresent
           args:
             - --health-probe-bind-address=:8081
@@ -2358,7 +2364,7 @@ metadata:
   name: k8smon-kube-state-metrics
   namespace: default
   labels:    
-    helm.sh/chart: kube-state-metrics-8.5.0
+    helm.sh/chart: kube-state-metrics-9.1.0
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: metrics
     app.kubernetes.io/part-of: kube-state-metrics
@@ -2481,6 +2487,7 @@ spec:
       dockercontainers: false
       extra: []
       varlog: false
+    resizePolicy: []
     resources: {}
     securityContext:
       allowPrivilegeEscalation: false
@@ -2516,7 +2523,8 @@ spec:
       pullPolicy: IfNotPresent
       registry: quay.io
       repository: prometheus-operator/prometheus-config-reloader
-      tag: v0.91.0@sha256:7d9e4eea5f1139e602508871f422b0116c60e87c662f3dcd234d5ab60cd0d8c1
+      tag: v0.94.2@sha256:a1897c67478bc23434534e91ad3855280771196b1daf17144db9dbcb655bef71
+    resizePolicy: []
     resources:
       requests:
         cpu: 10m
@@ -2576,6 +2584,7 @@ spec:
             maxAllowed: {}
             minAllowed: {}
         updatePolicy: null
+    dnsConfig: {}
     dnsPolicy: ClusterFirst
     enableStatefulSetAutoDeletePVC: false
     extraAnnotations: {}
@@ -2769,6 +2778,7 @@ spec:
     externalTrafficPolicy: Cluster
     internalTrafficPolicy: Cluster
     nodePort: 31128
+    trafficDistribution: ""
     type: ClusterIP
   serviceAccount:
     additionalLabels: {}
@@ -2821,6 +2831,7 @@ spec:
       dockercontainers: false
       extra: []
       varlog: false
+    resizePolicy: []
     resources: {}
     securityContext:
       allowPrivilegeEscalation: false
@@ -2856,7 +2867,8 @@ spec:
       pullPolicy: IfNotPresent
       registry: quay.io
       repository: prometheus-operator/prometheus-config-reloader
-      tag: v0.91.0@sha256:7d9e4eea5f1139e602508871f422b0116c60e87c662f3dcd234d5ab60cd0d8c1
+      tag: v0.94.2@sha256:a1897c67478bc23434534e91ad3855280771196b1daf17144db9dbcb655bef71
+    resizePolicy: []
     resources:
       requests:
         cpu: 10m
@@ -2916,6 +2928,7 @@ spec:
             maxAllowed: {}
             minAllowed: {}
         updatePolicy: null
+    dnsConfig: {}
     dnsPolicy: ClusterFirst
     enableStatefulSetAutoDeletePVC: false
     extraAnnotations: {}
@@ -3109,6 +3122,7 @@ spec:
     externalTrafficPolicy: Cluster
     internalTrafficPolicy: Cluster
     nodePort: 31128
+    trafficDistribution: ""
     type: ClusterIP
   serviceAccount:
     additionalLabels: {}
@@ -3161,6 +3175,7 @@ spec:
       dockercontainers: true
       extra: []
       varlog: true
+    resizePolicy: []
     resources: {}
     securityContext:
       allowPrivilegeEscalation: false
@@ -3196,7 +3211,8 @@ spec:
       pullPolicy: IfNotPresent
       registry: quay.io
       repository: prometheus-operator/prometheus-config-reloader
-      tag: v0.91.0@sha256:7d9e4eea5f1139e602508871f422b0116c60e87c662f3dcd234d5ab60cd0d8c1
+      tag: v0.94.2@sha256:a1897c67478bc23434534e91ad3855280771196b1daf17144db9dbcb655bef71
+    resizePolicy: []
     resources:
       requests:
         cpu: 10m
@@ -3256,6 +3272,7 @@ spec:
             maxAllowed: {}
             minAllowed: {}
         updatePolicy: null
+    dnsConfig: {}
     dnsPolicy: ClusterFirst
     enableStatefulSetAutoDeletePVC: false
     extraAnnotations: {}
@@ -3451,6 +3468,7 @@ spec:
     externalTrafficPolicy: Cluster
     internalTrafficPolicy: Cluster
     nodePort: 31128
+    trafficDistribution: ""
     type: ClusterIP
   serviceAccount:
     additionalLabels: {}
@@ -3513,6 +3531,7 @@ spec:
       dockercontainers: false
       extra: []
       varlog: false
+    resizePolicy: []
     resources: {}
     securityContext:
       allowPrivilegeEscalation: false
@@ -3548,7 +3567,8 @@ spec:
       pullPolicy: IfNotPresent
       registry: quay.io
       repository: prometheus-operator/prometheus-config-reloader
-      tag: v0.91.0@sha256:7d9e4eea5f1139e602508871f422b0116c60e87c662f3dcd234d5ab60cd0d8c1
+      tag: v0.94.2@sha256:a1897c67478bc23434534e91ad3855280771196b1daf17144db9dbcb655bef71
+    resizePolicy: []
     resources:
       requests:
         cpu: 10m
@@ -3608,6 +3628,7 @@ spec:
             maxAllowed: {}
             minAllowed: {}
         updatePolicy: null
+    dnsConfig: {}
     dnsPolicy: ClusterFirst
     enableStatefulSetAutoDeletePVC: false
     extraAnnotations: {}
@@ -3802,6 +3823,7 @@ spec:
     externalTrafficPolicy: Cluster
     internalTrafficPolicy: Cluster
     nodePort: 31128
+    trafficDistribution: ""
     type: ClusterIP
   serviceAccount:
     additionalLabels: {}

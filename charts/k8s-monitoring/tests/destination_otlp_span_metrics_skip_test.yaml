@@ -1,0 +1,44 @@
+# yamllint disable rule:document-start rule:line-length
+suite: OTLP destination span metrics resource attributes
+templates:
+  - alloy-config.yaml
+tests:
+  - it: normalizes the span.metrics.skip attribute to a boolean
+    set:
+      cluster: {name: test-cluster}
+      alloy-receiver: {enabled: true, extraConfig: " ", includeDestinations: ["tempo"]}
+      selfReporting: {enabled: false}
+      destinations:
+        - name: tempo
+          type: otlp
+          url: http://tempo:4317
+          processors:
+            transform:
+              traces:
+                resource:
+                  - 'set(attributes["custom"], "preserved")'
+    asserts:
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'set\(attributes\["span\.metrics\.skip"\], true\) where attributes\["span\.metrics\.skip"\] == "true"'
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'set\(attributes\["span\.metrics\.skip"\], false\) where attributes\["span\.metrics\.skip"\] == "false"'
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'custom.*preserved'
+
+  - it: omits trace normalization for destinations with traces disabled
+    set:
+      cluster: {name: test-cluster}
+      alloy-receiver: {enabled: true, extraConfig: " ", includeDestinations: ["tempo"]}
+      selfReporting: {enabled: false}
+      destinations:
+        - name: tempo
+          type: otlp
+          url: http://tempo:4317
+          traces: {enabled: false}
+    asserts:
+      - notMatchRegex:
+          path: data["config.alloy"]
+          pattern: 'span\.metrics\.skip'

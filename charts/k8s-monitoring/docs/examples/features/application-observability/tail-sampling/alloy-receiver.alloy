@@ -230,6 +230,11 @@ otelcol.processor.transform "otlp_gateway" {
     statements = [
       `set(attributes["cluster"], "applications-cluster")`,
       `set(attributes["k8s.cluster.name"], "applications-cluster")`,
+      // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+      // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+      // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+      // the flat copy when the values match.
+      `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
       `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
       `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
       `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -313,7 +318,7 @@ otelcol.processor.batch "otlp_gateway" {
     metrics = [otelcol.exporter.otlp.otlp_gateway.input]
     logs = [otelcol.exporter.otlp.otlp_gateway.input]
   }
-}
+} // otelcol.processor.batch "otlp_gateway"
 otelcol.exporter.otlp "otlp_gateway" {
   client {
     endpoint = "http://otlp-gateway.example.com"
@@ -366,6 +371,9 @@ otelcol.processor.transform "tail_sampler" {
       `delete_key(attributes, "container.image.repo_digests")`,
       `delete_key(attributes, "os.description")`,
       `delete_key(attributes, "os.build_id")`,
+      // Injected SDK resource attributes arrive as strings. Normalize the span metrics flag before export.
+      `set(attributes["span.metrics.skip"], true) where attributes["span.metrics.skip"] == "true"`,
+      `set(attributes["span.metrics.skip"], false) where attributes["span.metrics.skip"] == "false"`,
     ]
   }
 
@@ -382,7 +390,7 @@ otelcol.processor.batch "tail_sampler" {
   output {
     traces = [otelcol.exporter.otlp.tail_sampler.input]
   }
-}
+} // otelcol.processor.batch "tail_sampler"
 otelcol.exporter.otlp "tail_sampler" {
   client {
     endpoint = "tail-sampler-deployment.default.svc.cluster.local:4317"

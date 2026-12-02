@@ -108,6 +108,11 @@ otelcol.processor.transform {{ include "helper.alloy_name" .name | quote }} {
 {{- range $label := .clusterLabels }}
       `set(attributes[{{ $label | quote }}], {{ $.Values.cluster.name | quote }})`,
 {{- end }}
+      // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+      // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+      // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+      // the flat copy when the values match.
+      `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
 {{- range $datapointAttribute, $resourceAttribute := .processors.transform.metrics.datapointToResource }}
   {{- if $resourceAttribute }}
 {{- if or (eq $resourceAttribute "service.name") (eq $resourceAttribute "service.namespace") }}
@@ -205,6 +210,9 @@ otelcol.processor.transform {{ include "helper.alloy_name" .name | quote }} {
 {{- range $transform := .processors.transform.traces.resourceFrom }}
 {{ $transform | indent 6 }},
 {{- end }}
+      // Injected SDK resource attributes arrive as strings. Normalize the span metrics flag before export.
+      `set(attributes["span.metrics.skip"], true) where attributes["span.metrics.skip"] == "true"`,
+      `set(attributes["span.metrics.skip"], false) where attributes["span.metrics.skip"] == "false"`,
     ]
   }
 {{- if or .processors.transform.traces.span .processors.transform.traces.spanFrom }}
@@ -406,15 +414,15 @@ otelcol.exporter.otlphttp.{{ include "helper.alloy_name" .name }}.input
 {{- end }}
 
 {{- define "destinations.otlp.alloy.exporter" }}
+{{- /* Declared outside the batch processor block because the memory limiter block reuses it. */}}
+{{- $target := "" }}
 {{- if .processors.batch.enabled }}
 otelcol.processor.batch {{ include "helper.alloy_name" .name | quote }} {
   timeout = {{ .processors.batch.timeout | quote }}
   send_batch_size = {{ .processors.batch.size | int }}
   send_batch_max_size = {{ .processors.batch.maxSize | int }}
-{{- end }}
 
   output {
-{{- $target := "" }}
 {{- if .processors.memoryLimiter.enabled }}
   {{- $target = printf "otelcol.processor.memory_limiter.%s.input" (include "helper.alloy_name" .name) }}
 {{- else if eq .protocol "grpc" }}
@@ -432,12 +440,53 @@ otelcol.processor.batch {{ include "helper.alloy_name" .name | quote }} {
     traces = [{{ $target }}]
 {{- end }}
   }
-}
+} // otelcol.processor.batch "{{ include "helper.alloy_name" .name }}"
+{{- end }}
 {{- if .processors.memoryLimiter.enabled }}
+{{- $memoryLimiter := .processors.memoryLimiter }}
+{{- $limit := toString ($memoryLimiter.limit | default "") | trim }}
+{{- $hasLimit := and $limit (not (regexMatch "^0+(\\.0*)?\\s*[a-zA-Z]*$" $limit)) }}
+{{- $limitPercentage := $memoryLimiter.limitPercentage | default 0 | int }}
+{{- $spikeLimitPercentage := $memoryLimiter.spikeLimitPercentage | default 0 | int }}
+{{- if not $hasLimit }}
+  {{- if or (le $limitPercentage 0) (gt $limitPercentage 100) }}
+    {{- $msg := list "" (printf "Destination \"%s\" has a memory limiter limitPercentage (%d) that must be between 1 and 100, or a fixed limit must be set." .name $limitPercentage) }}
+    {{- $msg = append $msg "For example:" }}
+    {{- $msg = append $msg "destinations:" }}
+    {{- $msg = append $msg (printf "  - name: %s" .name) }}
+    {{- $msg = append $msg "    type: otlp" }}
+    {{- $msg = append $msg "    processors:" }}
+    {{- $msg = append $msg "      memoryLimiter:" }}
+    {{- $msg = append $msg "        enabled: true" }}
+    {{- $msg = append $msg "        limit: 512MiB" }}
+    {{- $msg = append $msg "Or:" }}
+    {{- $msg = append $msg "        limitPercentage: 80" }}
+    {{- $msg = append $msg "        spikeLimitPercentage: 20" }}
+    {{- fail (join "\n" $msg) }}
+  {{- end }}
+  {{- if or (le $spikeLimitPercentage 0) (ge $spikeLimitPercentage $limitPercentage) }}
+    {{- $msg := list "" (printf "Destination \"%s\" has a memory limiter spikeLimitPercentage (%d) that must be at least 1 and less than its limitPercentage (%d)." .name $spikeLimitPercentage $limitPercentage) }}
+    {{- $msg = append $msg "For example:" }}
+    {{- $msg = append $msg "destinations:" }}
+    {{- $msg = append $msg (printf "  - name: %s" .name) }}
+    {{- $msg = append $msg "    type: otlp" }}
+    {{- $msg = append $msg "    processors:" }}
+    {{- $msg = append $msg "      memoryLimiter:" }}
+    {{- $msg = append $msg "        enabled: true" }}
+    {{- $msg = append $msg "        limitPercentage: 80" }}
+    {{- $msg = append $msg "        spikeLimitPercentage: 20" }}
+    {{- fail (join "\n" $msg) }}
+  {{- end }}
+{{- end }}
 
 otelcol.processor.memory_limiter {{ include "helper.alloy_name" .name | quote }} {
-  check_interval = {{ .processors.memoryLimiter.checkInterval | quote }}
-  limit = {{ .processors.memoryLimiter.limit | quote }}
+  check_interval = {{ $memoryLimiter.checkInterval | quote }}
+{{- if $hasLimit }}
+  limit = {{ $limit | quote }}
+{{- else }}
+  limit_percentage = {{ $limitPercentage }}
+  spike_limit_percentage = {{ $spikeLimitPercentage }}
+{{- end }}
 
   output {
 {{- if eq .protocol "grpc" }}
