@@ -1,0 +1,76 @@
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces
+suite: Validations - Collectors - Remote Config name length
+templates:
+  - validations.yaml
+tests:
+  - it: fails when remoteConfig.name is longer than 64 characters
+    set:
+      cluster: {name: test-cluster}
+      collectors:
+        alloy-metrics:
+          extraConfig: "// Giving this Alloy something to do"
+          alloy:
+            extraEnv:
+              - {name: GCLOUD_RW_API_KEY, value: key}
+          remoteConfig:
+            enabled: true
+            url: https://fleet-management-prod-001.grafana.net
+            name: "ash1-observability-dev / metrics / ash1-observability-de-kvmjw-worker-12c110g-0-rll2t"
+    asserts:
+      - failedTemplate:
+          errorMessage: |-
+            The remoteConfig.name for the alloy-metrics collector is 85 characters long, but collector names are limited to 64 characters.
+            Please shorten the name:
+            collectors:
+              alloy-metrics:
+                remoteConfig:
+                  name: <64 characters or fewer>
+
+  - it: allows a remoteConfig.name of exactly 64 characters
+    set:
+      cluster: {name: test-cluster}
+      collectors:
+        alloy-metrics:
+          extraConfig: "// Giving this Alloy something to do"
+          alloy:
+            extraEnv:
+              - {name: GCLOUD_RW_API_KEY, value: key}
+          remoteConfig:
+            enabled: true
+            url: https://fleet-management-prod-001.grafana.net
+            name: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: counts characters rather than bytes
+    set:
+      cluster: {name: test-cluster}
+      collectors:
+        alloy-metrics:
+          extraConfig: "// Giving this Alloy something to do"
+          alloy:
+            extraEnv:
+              - {name: GCLOUD_RW_API_KEY, value: key}
+          remoteConfig:
+            enabled: true
+            url: https://fleet-management-prod-001.grafana.net
+            name: "dc1-esa-prd · logs · master-0 · äääääääääääääääääääääääääääääää"
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: does not check nameFrom
+    set:
+      cluster: {name: test-cluster}
+      collectors:
+        alloy-metrics:
+          extraConfig: "// Giving this Alloy something to do"
+          alloy:
+            extraEnv:
+              - {name: GCLOUD_RW_API_KEY, value: key}
+          remoteConfig:
+            enabled: true
+            url: https://fleet-management-prod-001.grafana.net
+            name: "ash1-observability-dev / metrics / ash1-observability-de-kvmjw-worker-12c110g-0-rll2t"
+            nameFrom: 'sys.env("CLUSTER_NAME")'
+    asserts:
+      - notFailedTemplate: {}
