@@ -1040,6 +1040,11 @@ data:
         statements = [
           `set(attributes["cluster"], "oauth2-auth-example")`,
           `set(attributes["k8s.cluster.name"], "oauth2-auth-example")`,
+          // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+          // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+          // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+          // the flat copy when the values match.
+          `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
           `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
           `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
           `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -1152,7 +1157,7 @@ data:
         logs = [otelcol.exporter.otlp.otel_endpoint.input]
         traces = [otelcol.exporter.otlp.otel_endpoint.input]
       }
-    }
+    } // otelcol.processor.batch "otel_endpoint"
     otelcol.exporter.otlp "otel_endpoint" {
       client {
         endpoint = "grpc.my.otel.endpoint:443"
@@ -1387,6 +1392,11 @@ data:
         statements = [
           `set(attributes["cluster"], "oauth2-auth-example")`,
           `set(attributes["k8s.cluster.name"], "oauth2-auth-example")`,
+          // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+          // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+          // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+          // the flat copy when the values match.
+          `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
           `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
           `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
           `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -1499,7 +1509,7 @@ data:
         logs = [otelcol.exporter.otlp.otel_endpoint.input]
         traces = [otelcol.exporter.otlp.otel_endpoint.input]
       }
-    }
+    } // otelcol.processor.batch "otel_endpoint"
     otelcol.exporter.otlp "otel_endpoint" {
       client {
         endpoint = "grpc.my.otel.endpoint:443"
@@ -1994,6 +2004,11 @@ data:
         statements = [
           `set(attributes["cluster"], "oauth2-auth-example")`,
           `set(attributes["k8s.cluster.name"], "oauth2-auth-example")`,
+          // Scrape targets such as Grafana Beyla (3.20 and newer) put a flat k8s_cluster_name label on every
+          // series. The cluster label statements above add k8s.cluster.name to the same datapoint, both
+          // translate to the same Prometheus label, and the OTLP endpoint joins the values with ";". Drop
+          // the flat copy when the values match.
+          `delete_key(attributes, "k8s_cluster_name") where attributes["k8s_cluster_name"] == attributes["k8s.cluster.name"]`,
           `set(resource.attributes["deployment.environment"], attributes["deployment_environment"] ) where (resource.attributes["deployment.environment"] == nil or resource.attributes["deployment.environment"] == "") and attributes["deployment_environment"] != nil and attributes["deployment_environment"] != ""`,
           `delete_key(attributes, "deployment_environment") where attributes["deployment_environment"] == resource.attributes["deployment.environment"]`,
           `set(resource.attributes["deployment.environment.name"], attributes["deployment_environment_name"] ) where (resource.attributes["deployment.environment.name"] == nil or resource.attributes["deployment.environment.name"] == "") and attributes["deployment_environment_name"] != nil and attributes["deployment_environment_name"] != ""`,
@@ -2106,7 +2121,7 @@ data:
         logs = [otelcol.exporter.otlp.otel_endpoint.input]
         traces = [otelcol.exporter.otlp.otel_endpoint.input]
       }
-    }
+    } // otelcol.processor.batch "otel_endpoint"
     otelcol.exporter.otlp "otel_endpoint" {
       client {
         endpoint = "grpc.my.otel.endpoint:443"

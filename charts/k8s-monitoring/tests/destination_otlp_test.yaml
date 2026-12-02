@@ -113,3 +113,77 @@ tests:
           of: ConfigMap
       - matchSnapshot:
           path: data["config.alloy"]
+
+  - it: allows you to disable the batch processor
+    set:
+      cluster: {name: test-cluster}
+      alloy-singleton: {enabled: true, extraConfig: " ", includeDestinations: ["test"]}
+      selfReporting: {enabled: false}
+      destinations:
+        - name: test
+          type: otlp
+          url: https://otlp.example.com
+          processors:
+            batch:
+              enabled: false
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - notMatchRegex:
+          path: data["config.alloy"]
+          pattern: otelcol\.processor\.batch
+      # The processor's output block must go with it instead of dangling after the previous component.
+      - notMatchRegex:
+          path: data["config.alloy"]
+          pattern: '\n\}[^\n]*\n(\s*\n)*\s+output \{'
+      - matchSnapshot:
+          path: data["config.alloy"]
+
+  - it: sends to the memory limiter when the batch processor is disabled
+    set:
+      cluster: {name: test-cluster}
+      alloy-singleton: {enabled: true, extraConfig: " ", includeDestinations: ["test"]}
+      selfReporting: {enabled: false}
+      destinations:
+        - name: test
+          type: otlp
+          url: https://otlp.example.com
+          processors:
+            batch:
+              enabled: false
+            memoryLimiter:
+              enabled: true
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - notMatchRegex:
+          path: data["config.alloy"]
+          pattern: otelcol\.processor\.batch
+      - notMatchRegex:
+          path: data["config.alloy"]
+          pattern: '\n\}[^\n]*\n(\s*\n)*\s+output \{'
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'traces = \[otelcol\.processor\.memory_limiter\.test\.input\]'
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'otelcol\.processor\.memory_limiter "test" \{[^}]*output \{\s+metrics = \[otelcol\.exporter\.otlp\.test\.input\]\s+logs = \[otelcol\.exporter\.otlp\.test\.input\]\s+traces = \[otelcol\.exporter\.otlp\.test\.input\]'
+      - matchSnapshot:
+          path: data["config.alloy"]
+
+  - it: drops a flat k8s_cluster_name datapoint attribute that duplicates k8s.cluster.name
+    set:
+      cluster: {name: test-cluster}
+      alloy-singleton: {enabled: true, extraConfig: " ", includeDestinations: ["test"]}
+      selfReporting: {enabled: false}
+      destinations:
+        - name: test
+          type: otlp
+          url: https://otlp.example.com
+    asserts:
+      - isKind:
+          of: ConfigMap
+      # The delete must run in the datapoint context after the cluster label statements that add k8s.cluster.name.
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'context = "datapoint"\s+statements = \[\s+`set\(attributes\["cluster"\], "test-cluster"\)`,\s+`set\(attributes\["k8s\.cluster\.name"\], "test-cluster"\)`,\s+(?://[^\n]*\n\s*)*`delete_key\(attributes, "k8s_cluster_name"\) where attributes\["k8s_cluster_name"\] == attributes\["k8s\.cluster\.name"\]`,'
