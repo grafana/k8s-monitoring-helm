@@ -2,7 +2,7 @@
 # text linting can run without a local Node.js/Yarn installation.
 # The base image is updated by Renovate's native Dockerfile manager; the ARG
 # versions below are updated by the custom manager configured in renovate.json.
-FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
 
 # renovate: datasource=npm depName=textlint
 ARG TEXTLINT_VERSION=16.1.4
