@@ -84,8 +84,8 @@ roleRef:
   name: {{ $alloyFullName }}-scc
 subjects:
 - kind: ServiceAccount
-  name: {{ $alloyFullName }}
-  namespace: {{ include "helper.namespace" $ }}
+  name: {{ include "collector.alloy.serviceAccountName" (dict "Values" $.Values "Files" $.Files "Release" $.Release "collectorName" $alloyFullName "collectorValues" (merge (dict "fullnameOverride" $alloyFullName) ($destination.processors.tailSampling.collector | default dict))) }}
+  namespace: {{ include "collector.alloy.namespace" (dict "Values" $.Values "Release" $.Release "collectorName" $alloyFullName "collectorValues" ($destination.processors.tailSampling.collector | default dict)) }}
 {{- end }}
 {{- end }}
 {{- end }}
