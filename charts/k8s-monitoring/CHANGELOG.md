@@ -6,6 +6,7 @@
 *   Document how to assign Auto-Instrumentation to a collector when upgrading from v3 with multiple enabled collectors. (#3063) (@skl)
 *   Fail with guidance when `remoteConfig.name` is longer than 64 characters, the Fleet Management limit. `nameFrom` is evaluated at runtime and is not checked. (@petewall)
 *   Update Alloy Operator to 0.10.0 and Windows Exporter to 0.14.1 (@TylerHelmuth)
+*   Update the kubectl image used by the Alloy removal hooks to v1.34.13 (@TylerHelmuth)
 
 ## 4.6.2
 
