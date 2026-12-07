@@ -788,8 +788,9 @@ data:
     // Processor: ec2-tags (ec2Enrichment) — logs/loki
     loki.enrich "ec2_tags_in_logs_loki" {
       targets = discovery.relabel.ec2_tags_instances.output
-      target_match_label = "__meta_ec2_private_dns_name"
-      logs_match_label = "node"
+      target_to_log_match = {
+        "__meta_ec2_private_dns_name" = "node",
+      }
       labels_to_copy = ["team"]
       forward_to = [loki.process.ec2_tags_out_logs_loki.receiver]
     } // loki.enrich "ec2_tags_in_logs_loki"

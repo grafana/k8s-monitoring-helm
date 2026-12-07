@@ -64,10 +64,10 @@ tests:
           pattern: 'prometheus\.relabel "k8s_enrich_in_metrics_prometheus" \{\s*rule \{\s*source_labels = \["namespace", "pod"\]'
       - matchRegex:
           path: data["config.alloy"]
-          pattern: 'prometheus\.enrich "k8s_enrich_ns_metrics_prometheus" \{\s*targets = discovery\.relabel\.k8s_enrich_pods\.output\s*target_match_label = "__meta_kubernetes_namespace"\s*metrics_match_label = "namespace"\s*labels_to_copy = \["team","cost_center"\]'
+          pattern: 'prometheus\.enrich "k8s_enrich_ns_metrics_prometheus" \{\s*targets = discovery\.relabel\.k8s_enrich_pods\.output\s*target_to_metric_match = \{\s*"__meta_kubernetes_namespace" = "namespace",\s*\}\s*labels_to_copy = \["team","cost_center"\]'
       - matchRegex:
           path: data["config.alloy"]
-          pattern: 'prometheus\.enrich "k8s_enrich_pod_metrics_prometheus" \{\s*targets = discovery\.relabel\.k8s_enrich_pods\.output\s*target_match_label = "__meta_kubernetes_namespace_pod"\s*labels_to_copy = \["app_name","owner"\]'
+          pattern: 'prometheus\.enrich "k8s_enrich_pod_metrics_prometheus" \{\s*targets = discovery\.relabel\.k8s_enrich_pods\.output\s*target_to_metric_match = \{\s*"__meta_kubernetes_namespace_pod" = "__meta_kubernetes_namespace_pod",\s*\}\s*labels_to_copy = \["app_name","owner"\]'
       # The synthetic composite key is dropped before the output sink.
       - matchRegex:
           path: data["config.alloy"]
@@ -118,7 +118,7 @@ tests:
           pattern: 'k8s_enrich_cleanup_metrics_prometheus'
       - matchRegex:
           path: data["config.alloy"]
-          pattern: 'prometheus\.enrich "k8s_enrich_ns_metrics_prometheus" \{[^}]*forward_to = \[prometheus\.relabel\.k8s_enrich_out_metrics_prometheus\.receiver\]'
+          pattern: 'prometheus\.enrich "k8s_enrich_ns_metrics_prometheus" \{[^}]*target_to_metric_match = \{[^}]*\}[^}]*forward_to = \[prometheus\.relabel\.k8s_enrich_out_metrics_prometheus\.receiver\]'
 
   - it: uses a label selector when only pod labels are configured
     template: alloy-config.yaml
@@ -189,10 +189,10 @@ tests:
           pattern: 'loki\.relabel "k8s_enrich_in_logs_loki" \{\s*rule \{\s*source_labels = \["namespace", "pod"\]'
       - matchRegex:
           path: data["config.alloy"]
-          pattern: 'loki\.enrich "k8s_enrich_ns_logs_loki" \{\s*targets = discovery\.relabel\.k8s_enrich_pods\.output\s*target_match_label = "__meta_kubernetes_namespace"\s*logs_match_label = "namespace"\s*labels_to_copy = \["team"\]'
+          pattern: 'loki\.enrich "k8s_enrich_ns_logs_loki" \{\s*targets = discovery\.relabel\.k8s_enrich_pods\.output\s*target_to_log_match = \{\s*"__meta_kubernetes_namespace" = "namespace",\s*\}\s*labels_to_copy = \["team"\]'
       - matchRegex:
           path: data["config.alloy"]
-          pattern: 'loki\.enrich "k8s_enrich_pod_logs_loki" \{\s*targets = discovery\.relabel\.k8s_enrich_pods\.output\s*target_match_label = "__meta_kubernetes_namespace_pod"\s*labels_to_copy = \["color"\]'
+          pattern: 'loki\.enrich "k8s_enrich_pod_logs_loki" \{\s*targets = discovery\.relabel\.k8s_enrich_pods\.output\s*target_to_log_match = \{\s*"__meta_kubernetes_namespace_pod" = "__meta_kubernetes_namespace_pod",\s*\}\s*labels_to_copy = \["color"\]'
       - matchRegex:
           path: data["config.alloy"]
           pattern: 'loki\.relabel "k8s_enrich_cleanup_logs_loki" \{\s*rule \{\s*action = "labeldrop"\s*regex = "__meta_kubernetes_namespace_pod"\s*\}\s*max_cache_size = 100\s*forward_to = \[loki\.process\.k8s_enrich_out_logs_loki\.receiver\]'

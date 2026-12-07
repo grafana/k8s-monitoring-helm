@@ -18,10 +18,10 @@
        pyroscope) share one pipeline shape built around the experimental *.enrich
        components; the OTLP types share an otelcol.processor.k8sattributes pipeline. */}}
 {{- define "dataProcessors.kubernetesEnrichment.alloy.prometheus.metrics.config" }}
-{{- include "dataProcessors.kubernetesEnrichment.alloy.labelPipeline" (dict "processor" .processor "processorName" .processorName "type" "metrics" "ecosystem" "prometheus" "relabelComponent" "prometheus.relabel" "enrichComponent" "prometheus.enrich" "matchLabelArg" "metrics_match_label") }}
+{{- include "dataProcessors.kubernetesEnrichment.alloy.labelPipeline" (dict "processor" .processor "processorName" .processorName "type" "metrics" "ecosystem" "prometheus" "relabelComponent" "prometheus.relabel" "enrichComponent" "prometheus.enrich" "matchMapArg" "target_to_metric_match") }}
 {{- end -}}
 {{- define "dataProcessors.kubernetesEnrichment.alloy.loki.logs.config" }}
-{{- include "dataProcessors.kubernetesEnrichment.alloy.labelPipeline" (dict "processor" .processor "processorName" .processorName "type" "logs" "ecosystem" "loki" "relabelComponent" "loki.relabel" "enrichComponent" "loki.enrich" "matchLabelArg" "logs_match_label") }}
+{{- include "dataProcessors.kubernetesEnrichment.alloy.labelPipeline" (dict "processor" .processor "processorName" .processorName "type" "logs" "ecosystem" "loki" "relabelComponent" "loki.relabel" "enrichComponent" "loki.enrich" "matchMapArg" "target_to_log_match") }}
 {{- end -}}
 {{- define "dataProcessors.kubernetesEnrichment.alloy.pyroscope.profiles.config" }}
 {{- include "dataProcessors.kubernetesEnrichment.alloy.labelPipeline" (dict "processor" .processor "processorName" .processorName "type" "profiles" "ecosystem" "pyroscope" "relabelComponent" "pyroscope.relabel" "enrichComponent" "pyroscope.enrich" "matchLabelArg" "profiles_match_label") }}
@@ -145,7 +145,7 @@ discovery.relabel {{ $name | quote }} {
        Inputs: processor, processorName, type, ecosystem,
                relabelComponent (e.g. prometheus.relabel),
                enrichComponent (e.g. prometheus.enrich),
-               matchLabelArg (e.g. metrics_match_label) */}}
+               matchMapArg (e.g. target_to_metric_match) or matchLabelArg (e.g. profiles_match_label) */}}
 {{- define "dataProcessors.kubernetesEnrichment.alloy.labelPipeline" }}
 {{- $p := include "helper.alloy_name" .processorName }}
 {{- $suffix := printf "%s_%s" .type .ecosystem }}
@@ -177,8 +177,14 @@ discovery.relabel {{ $name | quote }} {
 {{- if $hasNamespaceEnrichment }}
 {{ .enrichComponent }} "{{ $p }}_ns_{{ $suffix }}" {
   targets = {{ $discoveryRef }}
+{{- if .matchMapArg }}
+  {{ .matchMapArg }} = {
+    "__meta_kubernetes_namespace" = "namespace",
+  }
+{{- else }}
   target_match_label = "__meta_kubernetes_namespace"
   {{ .matchLabelArg }} = "namespace"
+{{- end }}
   labels_to_copy = {{ include "dataProcessors.kubernetesEnrichment.namespaceLabelsToCopy" .processor }}
 {{- if $hasPodEnrichment }}
   forward_to = [{{ .enrichComponent }}.{{ $p }}_pod_{{ $suffix }}.receiver]
@@ -190,7 +196,13 @@ discovery.relabel {{ $name | quote }} {
 {{- if $hasPodEnrichment }}
 {{ .enrichComponent }} "{{ $p }}_pod_{{ $suffix }}" {
   targets = {{ $discoveryRef }}
+{{- if .matchMapArg }}
+  {{ .matchMapArg }} = {
+    "__meta_kubernetes_namespace_pod" = "__meta_kubernetes_namespace_pod",
+  }
+{{- else }}
   target_match_label = "__meta_kubernetes_namespace_pod"
+{{- end }}
   labels_to_copy = {{ include "dataProcessors.kubernetesEnrichment.podLabelsToCopy" .processor }}
   forward_to = [{{ .relabelComponent }}.{{ $p }}_cleanup_{{ $suffix }}.receiver]
 } // {{ .enrichComponent }} "{{ $p }}_pod_{{ $suffix }}"
