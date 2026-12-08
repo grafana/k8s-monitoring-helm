@@ -1,0 +1,190 @@
+---
+# yamllint disable rule:line-length
+name: Platform Test Cleanup
+# Platform Test keeps its EKS, AKS, and GKE clusters when a test fails, so the failure can be diagnosed.
+# This workflow deletes those clusters once they are old enough, so nothing is left running forever.
+# yamllint disable-line rule:truthy
+on:
+  schedule:
+    # Weekdays only. A cluster that failed on Friday is therefore deleted on Monday.
+    # 20:00 UTC with a 20 hour minimum age deletes a cluster on the next business day.
+    - cron: '0 20 * * 1-5'
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+    inputs:
+      max-age-hours:
+        description: Delete clusters at least this many hours old. Use 0 to delete all of them.
+        type: number
+        default: 20
+      dry-run:
+        description: Only list the clusters that would be deleted.
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: platform-test-cleanup
+  cancel-in-progress: false
+
+env:
+  # Test clusters are named "<test name>-test-cluster-<6 digit random number>". Anything else is left alone.
+  CLUSTER_NAME_PATTERN: '-test-cluster-[0-9]{6}$'
+  MAX_AGE_HOURS: ${{ inputs.max-age-hours || '20' }}
+  DRY_RUN: ${{ inputs.dry-run || 'false' }}
+
+jobs:
+  gke:
+    name: Clean up GKE clusters
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Fetch GCP Credentials from Vault
+        id: get-gcp-service-account-token
+        uses: grafana/shared-workflows/actions/get-vault-secrets@a37de51f3d713a30a9e4b21bcdfbd38170020593  # v1.3.0
+        env:
+          VAULT_REPO_SECRET_NAME: gcp
+        with:
+          export_env: false
+          repo_secrets: GCP_SERVICE_ACCOUNT_TOKEN=${{ env.VAULT_REPO_SECRET_NAME }}:service-account-token
+
+      - name: Configure GCP Credentials
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093  # v3.0.0
+        with:
+          credentials_json: '${{ fromJSON(steps.get-gcp-service-account-token.outputs.secrets).GCP_SERVICE_ACCOUNT_TOKEN }}'
+
+      - name: Set up GCP Cloud SDK
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db  # v3.0.1
+        with:
+          version: 570.0.0
+
+      - name: Delete old test clusters
+        run: |
+          cutoff=$(date -u -d "${MAX_AGE_HOURS} hours ago" +%s)
+          gcloud container clusters list --format=json \
+            | jq -r --arg pattern "${CLUSTER_NAME_PATTERN}" '.[] | select(.name | test($pattern)) | [.name, .location, .createTime] | @tsv' \
+            | while IFS=$'\t' read -r name location created; do
+                createdEpoch=$(date -u -d "${created}" +%s)
+                if [ "${createdEpoch}" -gt "${cutoff}" ]; then
+                  echo "Keeping ${name} (${location}), created ${created}"
+                  continue
+                fi
+                echo "Deleting ${name} (${location}), created ${created}"
+                if [ "${DRY_RUN}" != "true" ]; then
+                  gcloud container clusters delete "${name}" --location "${location}" --quiet
+                fi
+              done
+
+  eks:
+    name: Clean up EKS clusters
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-northeast-2
+    steps:
+      - name: Setup eksctl CLI
+        run: |
+          PLATFORM="$(uname -s)_$ARCH"
+          curl -sLO "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_$PLATFORM.tar.gz"
+          tar -xzf "eksctl_$PLATFORM.tar.gz" -C /tmp && rm "eksctl_$PLATFORM.tar.gz"
+          sudo mv /tmp/eksctl /usr/local/bin
+        env:
+          ARCH: amd64
+
+      - name: Fetch AWS Credentials from Vault
+        id: get-aws-credentials
+        uses: grafana/shared-workflows/actions/get-vault-secrets@a37de51f3d713a30a9e4b21bcdfbd38170020593  # v1.3.0
+        env:
+          VAULT_REPO_SECRET_NAME: aws
+        with:
+          export_env: false
+          repo_secrets: |
+            AWS_ACCESS_KEY_ID=${{ env.VAULT_REPO_SECRET_NAME }}:access-key-id
+            AWS_SECRET_ACCESS_KEY=${{ env.VAULT_REPO_SECRET_NAME }}:secret-access-key
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e  # v6.3.2
+        with:
+          aws-access-key-id: '${{ fromJSON(steps.get-aws-credentials.outputs.secrets).AWS_ACCESS_KEY_ID }}'
+          aws-secret-access-key: '${{ fromJSON(steps.get-aws-credentials.outputs.secrets).AWS_SECRET_ACCESS_KEY }}'
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Delete old test clusters
+        run: |
+          cutoff=$(date -u -d "${MAX_AGE_HOURS} hours ago" +%s)
+          for name in $(aws eks list-clusters --query 'clusters[]' --output text | tr '\t' '\n' | grep -E "${CLUSTER_NAME_PATTERN}" || true); do
+            created=$(aws eks describe-cluster --name "${name}" --query 'cluster.createdAt' --output text)
+            createdEpoch=$(date -u -d "${created}" +%s)
+            if [ "${createdEpoch}" -gt "${cutoff}" ]; then
+              echo "Keeping ${name}, created ${created}"
+              continue
+            fi
+            echo "Deleting ${name}, created ${created}"
+            if [ "${DRY_RUN}" != "true" ]; then
+              # --disable-nodegroup-eviction prevents hanging on an unevictable pod.
+              # See https://github.com/eksctl-io/eksctl/issues/6287#issuecomment-1429179939
+              eksctl delete cluster --name "${name}" --region "${AWS_REGION}" --disable-nodegroup-eviction
+            fi
+          done
+
+  aks:
+    name: Clean up AKS clusters
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Fetch Azure Credentials from Vault
+        id: get-azure-credentials
+        uses: grafana/shared-workflows/actions/get-vault-secrets@a37de51f3d713a30a9e4b21bcdfbd38170020593  # v1.3.0
+        env:
+          VAULT_REPO_SECRET_NAME: azure
+        with:
+          export_env: false
+          repo_secrets: |
+            AZURE_CLIENT_ID=${{ env.VAULT_REPO_SECRET_NAME }}:client-id
+            AZURE_CLIENT_SECRET=${{ env.VAULT_REPO_SECRET_NAME }}:client-secret
+            AZURE_SUBSCRIPTION_ID=${{ env.VAULT_REPO_SECRET_NAME }}:subscription-id
+            AZURE_TENANT_ID=${{ env.VAULT_REPO_SECRET_NAME }}:tenant-id
+            AZURE_RESOURCE_GROUP=${{ env.VAULT_REPO_SECRET_NAME }}:resource-group
+
+      - name: Configure Azure Credentials
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906  # v3.1.0
+        with:
+          creds: >-
+            {"clientId":"${{ fromJSON(steps.get-azure-credentials.outputs.secrets).AZURE_CLIENT_ID }}",
+            "clientSecret":"${{ fromJSON(steps.get-azure-credentials.outputs.secrets).AZURE_CLIENT_SECRET }}",
+            "tenantId":"${{ fromJSON(steps.get-azure-credentials.outputs.secrets).AZURE_TENANT_ID }}",
+            "subscriptionId":"${{ fromJSON(steps.get-azure-credentials.outputs.secrets).AZURE_SUBSCRIPTION_ID }}"}
+
+      - name: Set Azure default resource group
+        run: az configure --defaults group="${AZURE_RESOURCE_GROUP}"
+        env:
+          AZURE_RESOURCE_GROUP: ${{ fromJSON(steps.get-azure-credentials.outputs.secrets || '{}').AZURE_RESOURCE_GROUP }}
+
+      - name: Delete old test clusters
+        run: |
+          cutoff=$(date -u -d "${MAX_AGE_HOURS} hours ago" +%s)
+          # "az aks list" does not report a creation time, but the generic resource listing does.
+          az resource list --resource-type Microsoft.ContainerService/managedClusters --query '[].{name:name, created:createdTime}' --output json \
+            | jq -r --arg pattern "${CLUSTER_NAME_PATTERN}" '.[] | select(.name | test($pattern)) | [.name, .created // ""] | @tsv' \
+            | while IFS=$'\t' read -r name created; do
+                if [ -z "${created}" ]; then
+                  echo "::warning::Skipping ${name}: no creation time is available"
+                  continue
+                fi
+                createdEpoch=$(date -u -d "${created}" +%s)
+                if [ "${createdEpoch}" -gt "${cutoff}" ]; then
+                  echo "Keeping ${name}, created ${created}"
+                  continue
+                fi
+                echo "Deleting ${name}, created ${created}"
+                if [ "${DRY_RUN}" != "true" ]; then
+                  az aks delete --yes --name "${name}"
+                fi
+              done
