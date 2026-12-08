@@ -76,5 +76,5 @@ When a platform test fails on EKS, AKS, or GKE, the workflow does not delete the
 diagnosed. The job summary shows the cluster name and the command to fetch its credentials.
 
 The `Platform Test Cleanup` workflow runs on weekdays and deletes test clusters that are at least 20 hours old, which is
-about one business day. To delete them sooner, run that workflow manually with `max-age-hours` set to `0`. Tests that
+about one business day. To delete one sooner, run the toolbox `delete-cluster` script from the test directory, as the job summary describes. To delete them all, run that workflow manually with `max-age-hours` set to `0`. Tests that
 use kind, minikube, or OpenShift always delete their clusters.
