@@ -70,10 +70,10 @@ request includes the label `platform-test-<test name>`, that specific test will 
 
 The full suite of platform tests are run before every release of the chart.
 
-### Failed test clusters
+### Kept test clusters
 
-When a platform test fails on EKS, AKS, or GKE, the workflow does not delete the test cluster, so the failure can be
-diagnosed. The job summary shows the cluster name and the command to fetch its credentials.
+When a platform test fails on EKS, AKS, or GKE, the workflow does not delete the test cluster, so the problem can be
+investigated. The job summary shows the cluster name and the command to fetch its credentials.
 
 The `Platform Test Cleanup` workflow runs on weekdays and deletes test clusters that are at least 20 hours old, which is
 about one business day. To delete one sooner, run the toolbox `delete-cluster` script from the test directory, as the job summary describes. To delete them all, run that workflow manually with `max-age-hours` set to `0`. Tests that
