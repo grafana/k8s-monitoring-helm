@@ -772,14 +772,17 @@ data:
     } // loki.relabel "k8s_metadata_in_logs_loki"
     loki.enrich "k8s_metadata_ns_logs_loki" {
       targets = discovery.relabel.k8s_metadata_pods.output
-      target_match_label = "__meta_kubernetes_namespace"
-      logs_match_label = "namespace"
+      target_to_log_match = {
+        "__meta_kubernetes_namespace" = "namespace",
+      }
       labels_to_copy = ["team","cost_center"]
       forward_to = [loki.enrich.k8s_metadata_pod_logs_loki.receiver]
     } // loki.enrich "k8s_metadata_ns_logs_loki"
     loki.enrich "k8s_metadata_pod_logs_loki" {
       targets = discovery.relabel.k8s_metadata_pods.output
-      target_match_label = "__meta_kubernetes_namespace_pod"
+      target_to_log_match = {
+        "__meta_kubernetes_namespace_pod" = "__meta_kubernetes_namespace_pod",
+      }
       labels_to_copy = ["color","owner"]
       forward_to = [loki.relabel.k8s_metadata_cleanup_logs_loki.receiver]
     } // loki.enrich "k8s_metadata_pod_logs_loki"
@@ -988,14 +991,17 @@ data:
     } // prometheus.relabel "k8s_metadata_in_metrics_prometheus"
     prometheus.enrich "k8s_metadata_ns_metrics_prometheus" {
       targets = discovery.relabel.k8s_metadata_pods.output
-      target_match_label = "__meta_kubernetes_namespace"
-      metrics_match_label = "namespace"
+      target_to_metric_match = {
+        "__meta_kubernetes_namespace" = "namespace",
+      }
       labels_to_copy = ["team","cost_center"]
       forward_to = [prometheus.enrich.k8s_metadata_pod_metrics_prometheus.receiver]
     } // prometheus.enrich "k8s_metadata_ns_metrics_prometheus"
     prometheus.enrich "k8s_metadata_pod_metrics_prometheus" {
       targets = discovery.relabel.k8s_metadata_pods.output
-      target_match_label = "__meta_kubernetes_namespace_pod"
+      target_to_metric_match = {
+        "__meta_kubernetes_namespace_pod" = "__meta_kubernetes_namespace_pod",
+      }
       labels_to_copy = ["color","owner"]
       forward_to = [prometheus.relabel.k8s_metadata_cleanup_metrics_prometheus.receiver]
     } // prometheus.enrich "k8s_metadata_pod_metrics_prometheus"

@@ -120,8 +120,9 @@ prometheus.enrich "{{ $p }}_in_metrics_prometheus" {
 {{- $discoveryRef := include "dataProcessors.ec2Enrichment.alloy.discovery.ref" (dict "processorName" .processorName) }}
 loki.enrich "{{ $p }}_in_logs_loki" {
   targets = {{ $discoveryRef }}
-  target_match_label = "__meta_ec2_private_dns_name"
-  logs_match_label = "node"
+  target_to_log_match = {
+    "__meta_ec2_private_dns_name" = "node",
+  }
   labels_to_copy = {{ include "dataProcessors.ec2Enrichment.tagsToCopy" .processor }}
   forward_to = [{{ $outputSink }}]
 } // loki.enrich "{{ $p }}_in_logs_loki"

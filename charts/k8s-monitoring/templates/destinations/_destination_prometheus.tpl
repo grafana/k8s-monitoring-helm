@@ -72,8 +72,9 @@ prometheus.relabel {{ include "helper.alloy_name" $.destinationName | quote }} {
 {{- if $hasNamespaceLabelMetricEnrichment }}
 prometheus.enrich "{{ include "helper.alloy_name" $.destinationName }}_ns" {
   targets = discovery.relabel.{{ include "helper.alloy_name" $.destinationName }}.output
-  target_match_label = "__meta_kubernetes_namespace"
-  metrics_match_label = "namespace"
+  target_to_metric_match = {
+    "__meta_kubernetes_namespace" = "namespace",
+  }
   labels_to_copy = {{ .metricEnrichment.namespaceLabels | toJson }}
 {{- if $hasPodLabelMetricEnrichment }}
   forward_to = [prometheus.enrich.{{ include "helper.alloy_name" $.destinationName }}_pod.receiver]
@@ -86,7 +87,9 @@ prometheus.enrich "{{ include "helper.alloy_name" $.destinationName }}_ns" {
 {{- if $hasPodLabelMetricEnrichment }}
 prometheus.enrich "{{ include "helper.alloy_name" $.destinationName }}_pod" {
   targets = discovery.relabel.{{ include "helper.alloy_name" $.destinationName }}.output
-  target_match_label = "__meta_kubernetes_namespace_pod"
+  target_to_metric_match = {
+    "__meta_kubernetes_namespace_pod" = "__meta_kubernetes_namespace_pod",
+  }
   labels_to_copy = {{ .metricEnrichment.podLabels | toJson }}
   forward_to = [{{ $writeReceiver }}]
 } // prometheus.enrich "{{ include "helper.alloy_name" $.destinationName }}_pod"
