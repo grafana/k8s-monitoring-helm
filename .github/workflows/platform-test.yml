@@ -271,20 +271,15 @@ jobs:
         env:
           TEST: ${{ matrix.test }}
           CLUSTER_TYPE: ${{ steps.check-cluster-config.outputs.cluster-type }}
+          REF: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           plan="${TEST}/test-plan.yaml"
           clusterName=$(yq eval '.cluster.name // .name + "-test-cluster"' "${plan}")
+          RANDOM_NUMBER=""
           if [ -f "${TEST}/.random" ]; then
-            clusterName="${clusterName}-$(cat "${TEST}/.random")"
+            RANDOM_NUMBER=$(cat "${TEST}/.random")
+            clusterName="${clusterName}-${RANDOM_NUMBER}"
           fi
-          location=$(yq eval '.cluster.location // .cluster.region // .cluster.zone // ""' "${plan}")
-
-          case "${CLUSTER_TYPE}" in
-            eks) connect="eksctl utils write-kubeconfig --cluster ${clusterName} --region $(yq eval '.metadata.region' "${TEST}/$(yq eval '.cluster.configFile' "${plan}")")" ;;
-            aks) connect="az aks get-credentials --name ${clusterName} --resource-group <the platform test resource group>" ;;
-            *)   connect="gcloud container clusters get-credentials ${clusterName} --location ${location}" ;;
-          esac
-
           echo "kept=true" >> "${GITHUB_OUTPUT}"
           {
             echo "### :warning: Test cluster kept for debugging"
@@ -293,7 +288,17 @@ jobs:
             echo "It will be deleted by the Platform Test Cleanup workflow on its next weekday run once it is about a day old."
             echo ""
             echo "- Cluster: \`${clusterName}\`"
-            echo "- Connect: \`${connect}\`"
+            echo ""
+            echo "To connect, sign in to the cloud provider, then run these from a clone of this repository."
+            echo "\`create-cluster\` sees that the cluster already exists and only fetches its credentials:"
+            echo ""
+            echo '```sh'
+            echo "git checkout ${REF}"
+            echo "cd charts/k8s-monitoring/tests/platform/${TEST}"
+            echo "echo ${RANDOM_NUMBER} > .random"
+            echo "<path to helm-chart-toolbox>/tools/helm-test/create-cluster ."
+            echo "export KUBECONFIG=\$(pwd)/kubeconfig.yaml"
+            echo '```'
             echo ""
             echo "To delete it sooner, run the Platform Test Cleanup workflow manually with \`max-age-hours\` set to 0."
           } >> "${GITHUB_STEP_SUMMARY}"
