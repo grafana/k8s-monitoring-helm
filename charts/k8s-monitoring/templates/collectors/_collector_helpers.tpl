@@ -85,6 +85,12 @@
   {{- end }}
 {{- end }}
 
+{{/* Inputs: Values, Release, collectorName, optional collectorValues. */}}
+{{- define "collector.alloy.namespace" -}}
+{{- $collectorValues := .collectorValues | default (get .Values.collectors .collectorName) -}}
+{{- $collectorValues.namespaceOverride | default $collectorValues.namespace | default (include "helper.namespace" .) -}}
+{{- end -}}
+
 {{/* Inputs: Values (all values), collectorName (collector name), collectorValues (collector values, if not inside `.Values.collectors` map) */}}
 {{- define "collector.alloy.serviceAccountName" }}
 {{- $collectorValues := include "collector.alloy.values" . | fromYaml }}
@@ -238,6 +244,7 @@ app.kubernetes.io/instance: {{ include "collector.alloy.fullname" . }}
 - annotations
 - enabled
 - extraConfig
+- namespace
 - extraService
 - labels
 - includeDestinations

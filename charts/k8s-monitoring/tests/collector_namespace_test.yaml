@@ -1,0 +1,306 @@
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces
+suite: Collectors - Namespaces
+templates:
+  - alloy.yaml
+  - alloy-config.yaml
+  - alloy-sampler.yaml
+  - sdk-injector-rbac.yaml
+  - templates/hooks/pre-delete_remove-alloy-and-finalizer.yaml
+release:
+  name: test-release
+  namespace: release-namespace
+tests:
+  - it: renders two collectors and their ConfigMaps in separate namespaces
+    set:
+      cluster: {name: test-cluster}
+      global:
+        namespaceOverride: observability
+      telemetryServices:
+        sdkInjector:
+          deploy: true
+      collectors:
+        alloy-logs:
+          namespace: logging
+          extraConfig: "// Logs collector"
+        alloy-metrics:
+          namespace: metrics
+          extraConfig: "// Metrics collector"
+    asserts:
+      - hasDocuments: {count: 2}
+        template: alloy.yaml
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-logs
+        equal:
+          path: metadata.namespace
+          value: logging
+        template: alloy.yaml
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-metrics
+        equal:
+          path: metadata.namespace
+          value: metrics
+        template: alloy.yaml
+      - hasDocuments: {count: 2}
+        template: alloy-config.yaml
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-logs
+        equal:
+          path: metadata.namespace
+          value: logging
+        template: alloy-config.yaml
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-metrics
+        equal:
+          path: metadata.namespace
+          value: metrics
+        template: alloy-config.yaml
+      - hasDocuments: {count: 4}
+        template: sdk-injector-rbac.yaml
+      - documentIndex: 0
+        equal:
+          path: metadata.namespace
+          value: logging
+        template: sdk-injector-rbac.yaml
+      - documentIndex: 1
+        equal:
+          path: metadata.namespace
+          value: logging
+        template: sdk-injector-rbac.yaml
+      - documentIndex: 1
+        equal:
+          path: subjects[0].namespace
+          value: logging
+        template: sdk-injector-rbac.yaml
+      - documentIndex: 2
+        equal:
+          path: metadata.namespace
+          value: metrics
+        template: sdk-injector-rbac.yaml
+      - documentIndex: 3
+        equal:
+          path: metadata.namespace
+          value: metrics
+        template: sdk-injector-rbac.yaml
+      - documentIndex: 3
+        equal:
+          path: subjects[0].namespace
+          value: metrics
+        template: sdk-injector-rbac.yaml
+
+  - it: falls back to the global namespace for collectors without a namespace
+    set:
+      cluster: {name: test-cluster}
+      global:
+        namespaceOverride: observability
+      collectors:
+        alloy-logs:
+          namespace: logging
+          extraConfig: "// Logs collector"
+        alloy-metrics:
+          extraConfig: "// Metrics collector"
+    asserts:
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-logs
+        equal:
+          path: metadata.namespace
+          value: logging
+        template: alloy.yaml
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-metrics
+        equal:
+          path: metadata.namespace
+          value: observability
+        template: alloy.yaml
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-metrics
+        equal:
+          path: metadata.namespace
+          value: observability
+        template: alloy-config.yaml
+
+  - it: preserves upstream namespaceOverride precedence over the new collector namespace
+    set:
+      cluster: {name: test-cluster}
+      global:
+        namespaceOverride: observability
+      collectors:
+        alloy-metrics:
+          namespace: metrics
+          namespaceOverride: legacy-metrics
+          extraConfig: "// Metrics collector"
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: legacy-metrics
+        template: alloy.yaml
+      - equal:
+          path: metadata.namespace
+          value: legacy-metrics
+        template: alloy-config.yaml
+
+  - it: defaults to the release namespace when no namespace override is set
+    set:
+      cluster: {name: test-cluster}
+      collectors:
+        alloy-metrics:
+          extraConfig: "// Metrics collector"
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: release-namespace
+        template: alloy.yaml
+      - equal:
+          path: metadata.namespace
+          value: release-namespace
+        template: alloy-config.yaml
+
+  - it: deletes collectors in their own namespaces and scopes hook RBAC accordingly
+    template: templates/hooks/pre-delete_remove-alloy-and-finalizer.yaml
+    set:
+      global:
+        namespaceOverride: observability
+      alloy-operator:
+        deploy: true
+        waitForAlloyRemoval:
+          enabled: true
+      collectors:
+        alloy-logs:
+          namespace: logging
+          extraConfig: "// Logs collector"
+        alloy-metrics:
+          namespace: metrics
+          extraConfig: "// Metrics collector"
+    asserts:
+      - hasDocuments: {count: 8}
+      - documentIndex: 0
+        equal:
+          path: metadata.namespace
+          value: observability
+      - documentIndex: 0
+        equal:
+          path: spec.template.spec.initContainers[0].name
+          value: delete-alloy-instances-0
+      - documentIndex: 0
+        contains:
+          path: spec.template.spec.initContainers[0].args
+          content: alloy/test-release-alloy-logs
+      - documentIndex: 0
+        contains:
+          path: spec.template.spec.initContainers[0].args
+          content: --namespace=logging
+      - documentIndex: 0
+        notContains:
+          path: spec.template.spec.initContainers[0].args
+          content: alloy/test-release-alloy-metrics
+      - documentIndex: 0
+        equal:
+          path: spec.template.spec.initContainers[1].name
+          value: delete-alloy-instances-1
+      - documentIndex: 0
+        contains:
+          path: spec.template.spec.initContainers[1].args
+          content: alloy/test-release-alloy-metrics
+      - documentIndex: 0
+        contains:
+          path: spec.template.spec.initContainers[1].args
+          content: --namespace=metrics
+      - documentIndex: 0
+        notContains:
+          path: spec.template.spec.initContainers[1].args
+          content: alloy/test-release-alloy-logs
+      - documentIndex: 1
+        equal:
+          path: metadata.namespace
+          value: observability
+      - documentIndex: 2
+        equal:
+          path: metadata.namespace
+          value: observability
+      - documentIndex: 2
+        notContains:
+          path: rules
+          content:
+            apiGroups: [collectors.grafana.com]
+            resources: [alloys]
+            verbs: [get, list, watch, delete]
+      - documentIndex: 3
+        equal:
+          path: subjects[0].namespace
+          value: observability
+      - documentIndex: 4
+        equal:
+          path: metadata.namespace
+          value: logging
+      - documentIndex: 4
+        contains:
+          path: rules
+          content:
+            apiGroups: [collectors.grafana.com]
+            resources: [alloys]
+            verbs: [get, list, watch, delete]
+      - documentIndex: 5
+        equal:
+          path: metadata.namespace
+          value: logging
+      - documentIndex: 5
+        equal:
+          path: subjects[0].namespace
+          value: observability
+      - documentIndex: 6
+        equal:
+          path: metadata.namespace
+          value: metrics
+      - documentIndex: 6
+        contains:
+          path: rules
+          content:
+            apiGroups: [collectors.grafana.com]
+            resources: [alloys]
+            verbs: [get, list, watch, delete]
+      - documentIndex: 7
+        equal:
+          path: metadata.namespace
+          value: metrics
+      - documentIndex: 7
+        equal:
+          path: subjects[0].namespace
+          value: observability
+
+  - it: resolves the tail sampler Service across collector namespaces
+    set:
+      cluster: {name: test-cluster}
+      collectors:
+        alloy-receiver:
+          namespace: ingress
+          includeDestinations: [tempo]
+          extraConfig: "// Receiver"
+      destinations:
+        tempo:
+          type: otlp
+          url: tempo:4317
+          traces: {enabled: true}
+          processors:
+            tailSampling:
+              enabled: true
+              collector:
+                namespace: processing
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: ingress
+        template: alloy-config.yaml
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'service = "test-release-tempo-sampler.processing"'
+        template: alloy-config.yaml
+      - equal:
+          path: metadata.namespace
+          value: processing
+        template: alloy-sampler.yaml
