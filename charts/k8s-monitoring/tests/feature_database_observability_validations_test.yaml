@@ -1,0 +1,40 @@
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces
+suite: Validations - Database Observability
+templates:
+  - validations.yaml
+tests:
+  - it: fails when enabled with no databases defined
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      databaseObservability:
+        enabled: true
+        collector: alloy-singleton
+      collectors:
+        alloy-singleton:
+          presets: [singleton]
+    asserts:
+      - failedTemplate:
+          errorPattern: "no databases are defined"
+
+  - it: fails when no logs destination is available
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+      databaseObservability:
+        enabled: true
+        collector: alloy-singleton
+        sqlServer:
+          instances:
+            - name: orders-db
+              connection: {host: orders-db.default.svc}
+      collectors:
+        alloy-singleton:
+          presets: [singleton]
+          alloy: {stabilityLevel: experimental}
+    asserts:
+      - failedTemplate:
+          errorPattern: "Database Observability"

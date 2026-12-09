@@ -1,0 +1,36 @@
+{{/* Validates the feature's own settings. Inputs: . (feature chart: Values) */}}
+{{- define "feature.databaseObservability.validate" }}
+{{- $featureName := "Database Observability" }}
+{{- if ne (include "feature.databaseObservability.hasInstances" .Values) "true" }}
+  {{- $msg := list "" (printf "The %s feature is enabled, but no databases are defined." $featureName) }}
+  {{- $msg = append $msg "Please define at least one database, for example:" }}
+  {{- $msg = append $msg "databaseObservability:" }}
+  {{- $msg = append $msg "  sqlServer:" }}
+  {{- $msg = append $msg "    instances:" }}
+  {{- $msg = append $msg "      - name: my-database" }}
+  {{- $msg = append $msg "        connection:" }}
+  {{- $msg = append $msg "          host: my-database.default.svc" }}
+  {{- $msg = append $msg "          auth: {username: <user>, password: <password>}" }}
+  {{- fail (join "\n" $msg) }}
+{{- end }}
+
+{{- range $engine := include "feature.databaseObservability.engines" .Values | fromYamlArray }}
+  {{- $names := list }}
+  {{- range $instance := (index $.Values $engine).instances }}
+    {{- $name := dig "name" "" $instance }}
+    {{- if not $name }}
+      {{- fail (printf "\nEvery %s.%s instance requires a name." "databaseObservability" $engine) }}
+    {{- end }}
+    {{- if has $name $names }}
+      {{- fail (printf "\nThe %s.instances name %q is used more than once. Instance names must be unique." $engine $name) }}
+    {{- end }}
+    {{- $names = append $names $name }}
+    {{- $connection := dig "connection" dict $instance }}
+    {{- if not (or $connection.dataSourceName $connection.dataSourceNameFrom $connection.host) }}
+      {{- $msg := list "" (printf "The %s instance %q has no connection details." $engine $name) }}
+      {{- $msg = append $msg "Please set connection.host, connection.dataSourceName, or connection.dataSourceNameFrom." }}
+      {{- fail (join "\n" $msg) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- end }}

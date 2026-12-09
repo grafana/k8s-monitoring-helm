@@ -623,6 +623,33 @@ kubernetesManifests:
   # @ignored
   collector: ""
 
+# -- Database Observability gathers query-level observability data from databases, such as SQL Server.
+# Requires a destination that supports metrics and logs.
+# To see the valid options, please see the [Database Observability documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-database-observability).
+# @default -- Disabled
+# @section -- Features - Database Observability
+databaseObservability:
+  # -- Enable Database Observability. Requires at least one database to be defined.
+  # @section -- Features - Database Observability
+  enabled: false
+
+  # -- The destinations where Database Observability metrics and logs will be sent. If empty, all metrics-capable and
+  # logs-capable destinations will be used.
+  # @section -- Features - Database Observability
+  destinations: []
+
+  # -- Optional chain of processors to run before delivering data to destinations.
+  # Each entry is a key from the top-level `dataProcessors:` map.
+  # @section -- Features - Database Observability
+  dataProcessors: []
+
+  # -- Which collector to assign this feature to.
+  # @section -- Features - Database Observability
+  # @ignored
+  collector: ""
+
+  # To see additional options, please see the [Database Observability documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-database-observability).
+
 # -- Service Integrations enables gathering telemetry data for common services and applications deployed to Kubernetes.
 # To see the valid options, please see the [Service Integrations documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-integrations).
 # @default -- No integrations enabled

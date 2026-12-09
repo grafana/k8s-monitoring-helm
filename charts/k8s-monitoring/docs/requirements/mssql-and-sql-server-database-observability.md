@@ -2,7 +2,7 @@
 
 Covers SQL Server, Postgres and MySQL.
 
-Status: IN PROGRESS. Plan steps 1-3 complete (see section 5); steps 4-7 remaining.
+Status: IN PROGRESS. Plan steps 1-3 complete and step 4 done for SQL Server (see section 5); Postgres, MySQL and the remaining steps are next.
 Branch: `petewall/mssql-decoupled-dbo11y` (from `main`)
 Supersedes (does not replace yet): PR #3202 `petewall/mssql-integration`
 
@@ -156,6 +156,11 @@ Reference Alloy configs supplied (grafana/kube-manifests, `ConfigMap-alloy.yaml`
 -   R15. Examples under `docs/examples/features/`: one for MSSQL exporter + logs, one for SQL Server DBO11y alone,
     and optionally one running both. Each with `values.yaml`, generated Alloy, README. A `test/` plan for at least the
     DBO11y-only example against a real SQL Server.
+-   R15a. The existing examples `docs/examples/features/database-observability/{mysql,postgresql}` (and their integration
+    tests) date from when the integration and DBO11y were coupled: they enable `integrations.<engine>.databaseObservability`.
+    This change unrolls that coupling, so these examples are reworked to use the new `databaseObservability` feature
+    (plus a plain exporter integration where metrics are wanted). Whether the integrations' own `databaseObservability`
+    blocks are deprecated or removed is still open (see section 9).
 -   R16. CHANGELOG entry under `## Unreleased`. No chart version bump.
 -   R17. Commits carry an `Assisted-by:` trailer. PR description is written by the author, not generated.
 
@@ -168,7 +173,8 @@ Reference Alloy configs supplied (grafana/kube-manifests, `ConfigMap-alloy.yaml`
     new feature (added in step 6, once it exists).
 3.  **Verify the DBO11y component contract** (DONE, see section 8) against Alloy docs / Cristian's examples: arguments, whether `targets`
     is exported and needs scraping, `cloud_provider`, collector blocks, required SQL Server grants. Resolve Q4.
-4.  **Add `feature-database-observability`** (NEXT) (scaffolded from `docs/create-a-new-feature/`), SQL Server first, then Postgres,
+4.  **Add `feature-database-observability`** (IN PROGRESS: SQL Server DONE, with parent wiring, the empty-feature validator R12b,
+    stability tests R9a, and an example with a live integration test. Postgres, MySQL and the overlap validator R12a remain) (scaffolded from `docs/create-a-new-feature/`), SQL Server first, then Postgres,
     then MySQL, each with its own values, templates, secret handling, schema, validation, and
     collector assignment (R6-R12).
 5.  **Tests and examples** (R14, R15), including a live test against SQL Server.
@@ -222,6 +228,9 @@ This is the version bundled by chart 4.6.3 via alloy-operator 0.10.0 and Alloy c
     `eventsStatements.limit`) and an escape hatch for the rest. Exact surface is a design choice for implementation.
 
 ## 9. Remaining open items
+
+-   Q10. D1 says the integrations' `databaseObservability` blocks stay. Since the coupling is being unrolled, should they be
+    deprecated (kept, with a notice and the overlap validator R12a) or removed in this change or a later one?
 
 -   None blocking. Design details left to implementation: the exact `exporter:` values surface (F5), and the live test of
     the log `job` behavior (R9).
