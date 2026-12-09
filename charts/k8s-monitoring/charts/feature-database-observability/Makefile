@@ -17,8 +17,8 @@ HELM_UNITTEST_IMAGE_VERSION = 3.18.4-1.0.0
 
 HAS_HELM_UNITTEST := $(shell $(HELM) plugin list | grep unittest 2> /dev/null)
 
-SCHEMA_MODS_JSON_FILES = $(shell find schema-mods -name "*.json")
-SCHEMA_MODS_JQ_FILES = $(shell find schema-mods -name "*.jq")
+SCHEMA_MODS_JSON_FILES = $(shell find schema-mods -name "*.json" 2>/dev/null)
+SCHEMA_MODS_JQ_FILES = $(shell find schema-mods -name "*.jq" 2>/dev/null)
 
 DATABASE_VALUES_FILES = $(shell find databases -name "*-values.yaml" | sort -u)
 DATABASE_DOCS_FILES = $(DATABASE_VALUES_FILES:databases/%-values.yaml=./docs/databases/%.md)

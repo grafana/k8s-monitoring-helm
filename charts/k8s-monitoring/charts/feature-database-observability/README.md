@@ -42,8 +42,8 @@ Enabling the feature without defining any database fails with a message asking f
 
 ### Labels
 
-Metrics are labeled `job="integrations/db-o11y"` and `instance=<instance name>`. Logs carry `instance=<instance name>`
-and the `job` label that the component sets.
+Metrics are labeled `job="integrations/db-o11y"` and `instance=<instance name>`. Logs carry `instance=<instance name>`.
+The component sets `job="integrations/db-o11y"` on its logs itself, so the chart does not set `job` on logs.
 
 ## Testing
 

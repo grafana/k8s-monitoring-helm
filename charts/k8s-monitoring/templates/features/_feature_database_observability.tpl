@@ -6,7 +6,7 @@
 {{- $logsDestinations := include "destinations.get" (dict "destinations" $.Values.destinations "type" "logs" "ecosystem" "loki" "filter" $.Values.databaseObservability.destinations) | fromYamlArray }}
 // Feature: Database Observability
 {{- include "feature.databaseObservability.module" (dict "Chart" $.Subcharts.databaseObservability.Chart "Values" $.Values.databaseObservability "Files" $.Subcharts.databaseObservability.Files "Release" $.Release) }}
-database_observability "feature" {
+db_observability "feature" {
   metrics_destinations = [
     {{ include "dataProcessors.pipeline.targets.forFeature" (dict "root" $ "featureKey" "databaseObservability" "destinationNames" $metricsDestinations "type" "metrics" "ecosystem" "prometheus") | indent 4 | trim }}
   ]

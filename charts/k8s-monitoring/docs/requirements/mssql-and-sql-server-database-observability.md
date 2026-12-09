@@ -226,11 +226,12 @@ This is the version bundled by chart 4.6.3 via alloy-operator 0.10.0 and Alloy c
 -   F5. The values `exporter:` block for Postgres/MySQL should expose the commonly tuned subset first (Postgres:
     `statStatements.limit`, `enabledCollectors`; MySQL: `enableCollectors`/`disableCollectors`/`setCollectors`,
     `eventsStatements.limit`) and an escape hatch for the rest. Exact surface is a design choice for implementation.
+-   F6. Verified live (SQL Server 2022 in kind, Alloy v1.22.0): the component sets `job="integrations/db-o11y"` on its own logs, along
+    with `engine`, `op`, `server_id` and `dsn`, so the chart's `loki.relabel` does not need to set `job` (R9).
 
 ## 9. Remaining open items
 
 -   Q10. D1 says the integrations' `databaseObservability` blocks stay. Since the coupling is being unrolled, should they be
     deprecated (kept, with a notice and the overlap validator R12a) or removed in this change or a later one?
 
--   None blocking. Design details left to implementation: the exact `exporter:` values surface (F5), and the live test of
-    the log `job` behavior (R9).
+-   None blocking. Design details left to implementation: the exact `exporter:` values surface (F5). The log `job` behavior is now verified (F6).
