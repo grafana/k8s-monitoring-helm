@@ -302,7 +302,7 @@ jobs:
             echo ""
             echo "To delete it sooner, run \`<path to helm-chart-toolbox>/tools/helm-test/delete-cluster .\` from that same directory."
             echo "You can also run the Platform Test Cleanup workflow manually with \`max-age-hours\` set to 0, which deletes every kept cluster."
-          } >> "${GITHUB_STEP_SUMMARY}"
+          } | tee -a "${GITHUB_STEP_SUMMARY}"
 
       - name: Delete cluster
         if: ${{ always() && steps.create-cluster.outcome != 'skipped' && steps.keep-cluster.outputs.kept != 'true' }}
