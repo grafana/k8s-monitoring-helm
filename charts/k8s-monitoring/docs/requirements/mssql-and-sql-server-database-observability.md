@@ -1,4 +1,6 @@
-# Requirements: MSSQL integration and a standalone Database Observability feature (SQL Server, Postgres, MySQL)
+# Requirements: MSSQL integration and standalone Database Observability
+
+Covers SQL Server, Postgres and MySQL.
 
 Status: IN PROGRESS. Plan steps 1-3 complete (see section 5); steps 4-7 remaining.
 Branch: `petewall/mssql-decoupled-dbo11y` (from `main`)
@@ -8,8 +10,8 @@ Supersedes (does not replace yet): PR #3202 `petewall/mssql-integration`
 
 PR #3202 adds a `mssql` integration that bundles two things into one instance:
 
-1. `prometheus.exporter.mssql` + `prometheus.scrape` + pod-log processing (a classic exporter integration).
-2. `database_observability.sql_server`, enabled with `databaseObservability.enabled`, which requires the exporter,
+1.  `prometheus.exporter.mssql` + `prometheus.scrape` + pod-log processing (a classic exporter integration).
+2.  `database_observability.sql_server`, enabled with `databaseObservability.enabled`, which requires the exporter,
    consumes `prometheus.exporter.mssql.<name>.targets`, and reuses the exporter's connection string.
 
 The Database Observability (DBO11y) team (Cristian Greco) has asked that these be decoupled:
@@ -36,7 +38,7 @@ Reference Alloy configs supplied (grafana/kube-manifests, `ConfigMap-alloy.yaml`
 -   G1. A user can monitor SQL Server with exporter metrics and pod logs **without** any DBO11y component.
 -   G2. A user can enable SQL Server DBO11y, through its own feature, **without** configuring or deploying `prometheus.exporter.mssql`.
 -   G3. The two are configured in separate places in `values.yaml`, with separate connection details, and neither
-    references or requires the other. Using both on the same server is allowed and is just two configs.
+    references or requires the other. Using both on the same server is allowed and is two separate configs.
 -   G4. The generated Alloy for DBO11y matches the shape of the minimal SQL Server config above.
 -   G5. The new feature covers SQL Server, PostgreSQL and MySQL, each configured as its own instance list with the same
     conventions (connection, secrets, collector, labels).
@@ -141,15 +143,15 @@ Reference Alloy configs supplied (grafana/kube-manifests, `ConfigMap-alloy.yaml`
     -   Only structured `dataSource` fields are compared. If either side uses a raw `dataSourceName` or a `*From`
         reference, the check is skipped for that pair (it cannot be parsed reliably), and the docs say so.
     -   The error names both config paths and tells the user to keep one of them.
-    -   Duplicate `host`+`port` within the new feature's own instance lists for the same engine is flagged the same way.
-    -   Unit tests cover: match (fail), different host/port (pass), different Postgres database (pass), raw DSN
-        (skipped), integration DBO11y disabled (pass).
+    -   The same address and port repeated within the new feature's own instance lists for the same engine is flagged the same way.
+    -   Unit tests cover: match (fail), different address or port (pass), different Postgres database (pass), raw DSN
+        (skipped), integration DBO11y turned off (pass).
 -   R12b. Empty-feature validator (DECIDED, Q9). If `databaseObservability.enabled` is true and no engine has any instance
     (`sqlServer`, `postgres`, `mysql` all empty), fail the render with a message that prompts the user to define a database,
     including a minimal example for each engine. Unit tests cover fail (no instances) and pass (one instance).
 -   R13. JSON schema, `values.yaml`, helm-docs README, integration docs (MSSQL), feature docs, and `AGENTS.md` are updated.
 -   R14. Tests: helm-unittest for each piece (exporter-only, DBO11y-only, both together, secret variants, validation
-    failures), plus snapshots. Regenerate with `HELM_VERSION=4.1.4`; `make examples` outputs hand-regenerated per the
+    errors), plus snapshots. Regenerate with the current local Helm; `make examples` outputs are hand-regenerated per the
     known local docker schema limitation.
 -   R15. Examples under `docs/examples/features/`: one for MSSQL exporter + logs, one for SQL Server DBO11y alone,
     and optionally one running both. Each with `values.yaml`, generated Alloy, README. A `test/` plan for at least the
@@ -188,11 +190,13 @@ Reference Alloy configs supplied (grafana/kube-manifests, `ConfigMap-alloy.yaml`
 
 ## 7. To explore later
 
--   E1. Pros and cons of one component per instance (current choice, D7) versus repeatable `database_instance {}` blocks
+-   E1. Advantages and drawbacks of one component per instance (current choice, D7) versus repeatable `database_instance {}` blocks
     (one component, many databases, metrics at `/db/<label>/metrics`; mutually exclusive with top-level
     `data_source_name`, `targets`, `cloud_provider`). Revisit before MySQL/Postgres land.
 
-## 8. Verified facts (Alloy v1.22.0, the version bundled by chart 4.6.3 via alloy-operator 0.10.0 / Alloy chart 1.16.0)
+## 8. Verified facts (Alloy v1.22.0)
+
+This is the version bundled by chart 4.6.3 via alloy-operator 0.10.0 and Alloy chart 1.16.0.
 
 -   F1 (Q6a). All three components exist in Alloy v1.22.0: `database_observability.{sql_server,postgres,mysql}`.
 -   F2 (Q6c). Stability at v1.22.0 (component source and docs agree): `sql_server` is **experimental**; `postgres` and
