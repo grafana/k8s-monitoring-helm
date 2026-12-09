@@ -241,14 +241,75 @@ jobs:
         with:
           version: v1.10.0
 
-      - name: Run test
+      - name: Create cluster
+        id: create-cluster
         env:
           KUBECONFIG: "${{ github.workspace }}/source/charts/k8s-monitoring/tests/platform/${{ matrix.test }}/kubeconfig.yaml"
           TEST_DIRECTORY: "source/charts/k8s-monitoring/tests/platform/${{ matrix.test }}"
-          DELETE_CLUSTER: true
+        run: helm-chart-toolbox/tools/helm-test/create-cluster "${TEST_DIRECTORY}"
+
+      - name: Run test
+        id: run-test
+        env:
+          KUBECONFIG: "${{ github.workspace }}/source/charts/k8s-monitoring/tests/platform/${{ matrix.test }}/kubeconfig.yaml"
+          TEST_DIRECTORY: "source/charts/k8s-monitoring/tests/platform/${{ matrix.test }}"
+          # The cluster is created and deleted by their own steps.
+          CREATE_CLUSTER: false
+          DELETE_CLUSTER: false
         run: |
           make -C "${TEST_DIRECTORY}" clean all
           helm-chart-toolbox/tools/helm-test/helm-test "${TEST_DIRECTORY}"
+
+      # Clusters on public clouds are kept when the test fails, so the failure can be diagnosed.
+      # The "Platform Test Cleanup" workflow deletes them after about a business day.
+      # Kind and minikube clusters live on the runner, and OpenShift needs local installer state to be
+      # destroyed, so those are always deleted.
+      - name: Keep cluster for debugging
+        id: keep-cluster
+        if: ${{ failure() && steps.run-test.outcome == 'failure' && contains(fromJSON('["aks","eks","gke","gke-autopilot"]'), steps.check-cluster-config.outputs.cluster-type) }}
+        working-directory: source/charts/k8s-monitoring/tests/platform
+        env:
+          TEST: ${{ matrix.test }}
+          CLUSTER_TYPE: ${{ steps.check-cluster-config.outputs.cluster-type }}
+          REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          plan="${TEST}/test-plan.yaml"
+          clusterName=$(yq eval '.cluster.name // .name + "-test-cluster"' "${plan}")
+          RANDOM_NUMBER=""
+          if [ -f "${TEST}/.random" ]; then
+            RANDOM_NUMBER=$(cat "${TEST}/.random")
+            clusterName="${clusterName}-${RANDOM_NUMBER}"
+          fi
+          echo "kept=true" >> "${GITHUB_OUTPUT}"
+          {
+            echo "### :warning: Test cluster kept for debugging"
+            echo ""
+            echo "The \`${TEST}\` test failed, so its ${CLUSTER_TYPE} cluster was **not** deleted."
+            echo "It will be deleted by the Platform Test Cleanup workflow on its next weekday run once it is about a day old."
+            echo ""
+            echo "- Cluster: \`${clusterName}\`"
+            echo ""
+            echo "To connect, sign in to the cloud provider, then run these from a clone of this repository."
+            echo "\`create-cluster\` sees that the cluster already exists and only fetches its credentials:"
+            echo ""
+            echo '```sh'
+            echo "git checkout ${REF}"
+            echo "cd charts/k8s-monitoring/tests/platform/${TEST}"
+            echo "echo ${RANDOM_NUMBER} > .random"
+            echo "<path to helm-chart-toolbox>/tools/helm-test/create-cluster ."
+            echo "export KUBECONFIG=\$(pwd)/kubeconfig.yaml"
+            echo '```'
+            echo ""
+            echo "To delete it sooner, run \`<path to helm-chart-toolbox>/tools/helm-test/delete-cluster .\` from that same directory."
+            echo "You can also run the Platform Test Cleanup workflow manually with \`max-age-hours\` set to 0, which deletes every kept cluster."
+          } | tee -a "${GITHUB_STEP_SUMMARY}"
+
+      - name: Delete cluster
+        if: ${{ always() && steps.create-cluster.outcome != 'skipped' && steps.keep-cluster.outputs.kept != 'true' }}
+        env:
+          KUBECONFIG: "${{ github.workspace }}/source/charts/k8s-monitoring/tests/platform/${{ matrix.test }}/kubeconfig.yaml"
+          TEST_DIRECTORY: "source/charts/k8s-monitoring/tests/platform/${{ matrix.test }}"
+        run: helm-chart-toolbox/tools/helm-test/delete-cluster "${TEST_DIRECTORY}"
 
       - name: Teardown Fleet Management pipelines
         if: ${{ always() && startsWith(matrix.test, 'grafana-cloud/ihub') }}
