@@ -82,6 +82,7 @@ From the repository root, prefix paths with `charts/k8s-monitoring/`.
 | `feature-auto-instrumentation` | `autoInstrumentation` |
 | `feature-cluster-events` | `clusterEvents` |
 | `feature-cluster-metrics` | `clusterMetrics` |
+| `feature-database-observability` | `databaseObservability` |
 | `feature-integrations` | `integrations` |
 | `feature-node-logs` | `nodeLogs` |
 | `feature-pod-logs` | `podLogs` |
@@ -116,6 +117,7 @@ charts/feature-{name}/
 -   `feature-cluster-events` - Gathers Kubernetes Events
 -   `feature-cluster-metrics` - Gathers Kubernetes Cluster metrics
 -   `feature-cost-metrics` - Gathers Kubernetes Cost metrics
+-   `feature-database-observability` - Gathers Database Observability data
 -   `feature-host-metrics` - Gathers Kubernetes Host metrics
 -   `feature-integrations` - Service integrations
 -   `feature-kubernetes-manifests` - Gathers Kubernetes resource manifests and changes as logs

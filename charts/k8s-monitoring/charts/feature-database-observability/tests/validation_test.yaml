@@ -1,0 +1,53 @@
+---
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces rule:empty-lines
+suite: Feature - Database Observability - Validation
+templates:
+  - test/configmap.yaml
+tests:
+  - it: should fail when no databases are defined
+    set:
+      testing: {enabled: true, validate: true}
+    asserts:
+      - failedTemplate:
+          errorPattern: "no databases are defined"
+
+  - it: should fail when an instance has no name
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - connection: {host: orders-db.default.svc}
+    asserts:
+      - failedTemplate:
+          errorPattern: "requires a name"
+
+  - it: should fail when instance names are not unique
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - {name: orders, connection: {host: a.default.svc}}
+          - {name: orders, connection: {host: b.default.svc}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "used more than once"
+
+  - it: should fail when an instance has no connection details
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - name: orders
+    asserts:
+      - failedTemplate:
+          errorPattern: "has no connection details"
+
+  - it: should pass with a valid instance
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - {name: orders, connection: {host: a.default.svc}}
+    asserts:
+      - isKind:
+          of: ConfigMap

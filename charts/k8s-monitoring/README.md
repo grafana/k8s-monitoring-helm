@@ -185,6 +185,7 @@ details:
 |  | clusterEvents(feature-cluster-events) | 1.0.0 |
 |  | clusterMetrics(feature-cluster-metrics) | 1.0.0 |
 |  | costMetrics(feature-cost-metrics) | 1.0.0 |
+|  | databaseObservability(feature-database-observability) | 1.0.0 |
 |  | hostMetrics(feature-host-metrics) | 1.0.0 |
 |  | integrations(feature-integrations) | 1.0.0 |
 |  | kubernetesManifests(feature-kubernetes-manifests) | 1.0.0 |
@@ -289,6 +290,15 @@ details:
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | dataProcessors | object | `{}` | Optional processors that sit between features and destinations. A feature can opt in by listing a processor under its `dataProcessors:` key. Data from that feature flows through the processor's pipeline before reaching its destinations. See the [data processors documentation](https://github.com/grafana/k8s-monitoring-helm/blob/main/charts/k8s-monitoring/docs/dataProcessors/README.md). |
+
+### Features - Database Observability
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| databaseObservability | object | Disabled | Database Observability gathers query-level observability data from databases, such as SQL Server. Requires a destination that supports metrics and logs. To see the valid options, please see the [Database Observability documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-database-observability). |
+| databaseObservability.dataProcessors | list | `[]` | Optional chain of processors to run before delivering data to destinations. Each entry is a key from the top-level `dataProcessors:` map. |
+| databaseObservability.destinations | list | `[]` | The destinations where Database Observability metrics and logs will be sent. If empty, all metrics-capable and logs-capable destinations will be used. |
+| databaseObservability.enabled | bool | `false` | Enable Database Observability. Requires at least one database to be defined. |
 
 ### Destinations
 

@@ -1,0 +1,38 @@
+# SQL Server
+
+Database Observability for Microsoft SQL Server runs the
+[`database_observability.sql_server` Alloy component](https://grafana.com/docs/alloy/latest/reference/components/database_observability/database_observability.sql_server/)
+against the database. The component is **experimental**, so the collector that runs it must set
+`alloy.stabilityLevel: experimental`.
+
+This is independent of the `mssql` service integration: it has its own connection details and credentials.
+
+## Enabling
+
+```yaml
+databaseObservability:
+  enabled: true
+  sqlServer:
+    instances:
+      - name: orders-db
+        connection:
+          host: orders-db.default.svc
+          auth:
+            username: db-o11y
+            password: my-password
+
+collectors:
+  alloy-singleton:
+    presets: [singleton]
+    alloy:
+      stabilityLevel: experimental
+```
+
+Run the collector as a single replica, because each instance is observed by one Alloy component.
+
+## Permissions
+
+See the [component documentation](https://grafana.com/docs/alloy/latest/reference/components/database_observability/database_observability.sql_server/)
+for the grants each collector requires (for example `VIEW DATABASE STATE`, `VIEW SERVER STATE` and `VIEW DEFINITION`).
+
+{{ template "chart.valuesSection" . }}
