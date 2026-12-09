@@ -52,8 +52,8 @@ integrations:
 | exporter.dataSource.params.appName | string | `""` | Application name reported to SQL Server. |
 | exporter.dataSource.params.authenticator | string | `""` | Authentication mode (for example `ntlm` or `winsspi`). |
 | exporter.dataSource.params.encrypt | string | `""` | Encrypt the connection (`true`/`false`/`disable`). |
-| exporter.dataSource.params.extra | object | `{}` | Additional connection string query parameters as key/value pairs. |
-| exporter.dataSource.params.hostNameInCertificate | string | `""` | Expected host name in the server certificate. |
+| exporter.dataSource.params.extra | object | `{}` | Additional connection string query parameters as key-value pairs. |
+| exporter.dataSource.params.hostNameInCertificate | string | `""` | Expected hostname in the server certificate. |
 | exporter.dataSource.params.trustServerCertificate | string | `""` | Trust the server certificate (`true`/`false`). |
 | exporter.dataSource.port | int | `1433` | The MSSQL port to connect to. |
 | exporter.dataSourceName | string | `""` | The connection string to use for the MSSQL Exporter (`sqlserver://` URL). Takes precedence over `dataSource` when set. |
