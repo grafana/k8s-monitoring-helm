@@ -1,5 +1,5 @@
 {{- define "feature.databaseObservability.module" }}
-declare "database_observability" {
+declare "db_observability" {
   argument "metrics_destinations" {
     comment = "Must be a list of metric destinations where collected metrics should be forwarded to"
   }
