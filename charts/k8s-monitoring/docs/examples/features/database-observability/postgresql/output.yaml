@@ -55,10 +55,10 @@ data:
           "test-database-postgresql.postgresql.svc",
           5432,
         )
-        forward_to = [loki.relabel.postgres_test_database.receiver]
+        forward_to = [loki.relabel.postgresql_test_database.receiver]
       }
     
-      loki.relabel "postgres_test_database" {
+      loki.relabel "postgresql_test_database" {
         rule {
           target_label = "job"
           replacement = "integrations/db-o11y"
@@ -74,7 +74,7 @@ data:
         forward_to = argument.logs_destinations.value
       }
     
-      discovery.relabel "postgres_test_database" {
+      discovery.relabel "postgresql_test_database" {
         targets = database_observability.postgres.test_database.targets
         rule {
           target_label = "job"
@@ -90,8 +90,8 @@ data:
         }
       }
     
-      prometheus.scrape "postgres_test_database" {
-        targets = discovery.relabel.postgres_test_database.output
+      prometheus.scrape "postgresql_test_database" {
+        targets = discovery.relabel.postgresql_test_database.output
         job_name = "integrations/db-o11y"
         scrape_interval = "60s"
         scrape_timeout = "10s"
@@ -244,7 +244,7 @@ data:
     grafana_kubernetes_monitoring_build_info{version="4.6.3", namespace="default"} 1
     # HELP grafana_kubernetes_monitoring_feature_info A metric to report the enabled features of the Kubernetes Monitoring Helm chart
     # TYPE grafana_kubernetes_monitoring_feature_info gauge
-    grafana_kubernetes_monitoring_feature_info{engines="postgres", feature="databaseObservability", version="1.0.0"} 1
+    grafana_kubernetes_monitoring_feature_info{engines="postgresql", feature="databaseObservability", version="1.0.0"} 1
     # HELP grafana_kubernetes_monitoring_destination_info_count A metric to report the number of enabled destinations grouped by type and configuration
     # TYPE grafana_kubernetes_monitoring_destination_info_count gauge
     grafana_kubernetes_monitoring_destination_info_count{rules_enabled="false", type="prometheus"} 1

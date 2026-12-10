@@ -196,9 +196,9 @@ destinations:
 -   `istio` - Monitor istio
 -   `loki` - Monitor loki
 -   `mimir` - Monitor mimir
--   `mssql` - Monitor mssql
 -   `mysql` - Monitor mysql
 -   `postgresql` - Monitor postgresql
+-   `sqlserver` - Monitor sqlserver
 -   `tempo` - Monitor tempo
 <!-- END INTEGRATIONS -->
 

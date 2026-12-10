@@ -26,7 +26,7 @@
 {{/* The instance lists, keyed by engine. Inputs: . (feature values) */}}
 {{- define "feature.databaseObservability.engines" }}
 - sqlServer
-- postgres
+- postgresql
 - mysql
 {{- end }}
 

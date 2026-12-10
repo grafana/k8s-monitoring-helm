@@ -14,8 +14,8 @@ Supported engines:
 
 | Engine     | Values key          | Reference                                             |
 |------------|---------------------|-------------------------------------------------------|
-| SQL Server | `sqlServer`         | [SQL Server instance reference](docs/databases/sql-server.md) |
-| PostgreSQL | `postgres`          | [PostgreSQL instance reference](docs/databases/postgres.md) |
+| SQL Server | `sqlServer`         | [SQL Server instance reference](docs/databases/sqlserver.md) |
+| PostgreSQL | `postgresql`          | [PostgreSQL instance reference](docs/databases/postgresql.md) |
 | MySQL      | `mysql`             | [MySQL instance reference](docs/databases/mysql.md) |
 
 ## Usage
@@ -100,7 +100,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| postgres.instances | list | `[]` | PostgreSQL instances to observe. This component is generally available, so no stability level is required. |
+| postgresql.instances | list | `[]` | PostgreSQL instances to observe. This component is generally available, so no stability level is required. |
 
 ### SQL Server
 
@@ -112,4 +112,4 @@ Be sure perform actual integration testing in a live environment in the main [k8
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| sqlServer | object | `{"instances":[]}` | Databases to observe with Grafana Database Observability. Each engine has its own list of instances, and each instance gets its own Alloy `database_observability.*` component. The connection details and credentials are independent of any [service integration](../feature-integrations) for the same database. To see the options for an instance, see the [SQL Server instance reference](docs/databases/sql-server.md). |
+| sqlServer | object | `{"instances":[]}` | Databases to observe with Grafana Database Observability. Each engine has its own list of instances, and each instance gets its own Alloy `database_observability.*` component. The connection details and credentials are independent of any [service integration](../feature-integrations) for the same database. To see the options for an instance, see the [SQL Server instance reference](docs/databases/sqlserver.md). |

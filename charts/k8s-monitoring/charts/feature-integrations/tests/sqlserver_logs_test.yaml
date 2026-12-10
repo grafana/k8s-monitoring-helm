@@ -1,0 +1,86 @@
+---
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces rule:empty-lines
+suite: Feature - Integration - SQL Server - Logs
+templates:
+  - test/configmap.yaml
+tests:
+  - it: should add the SQL Server processing stage to the logs config
+    set:
+      testing: {enabled: true}
+      sqlserver:
+        instances:
+          - name: sqlserver
+            metrics: {enabled: false}
+            logs:
+              enabled: true
+              labelSelectors:
+                app.kubernetes.io/name: sqlserver
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - equal:
+          path: data["logs.alloy"]
+          value: |-
+            // Integration rules
+            discovery.relabel "test" {
+              rule {
+                source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+                separator = ";"
+                regex = "(?:sqlserver)"
+                target_label = "integration"
+                replacement = "sqlserver"
+              }
+              rule {
+                source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+                separator = ";"
+                regex = "(?:sqlserver)"
+                target_label = "job"
+                replacement = "integration/sqlserver"
+              }
+              rule {
+                source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+                separator = ";"
+                regex = "(?:sqlserver)"
+                target_label = "instance"
+                replacement = "sqlserver"
+              }
+            }
+
+            // Processing stages
+            loki.process "test" {
+              // Integration: SQL Server
+              stage.match {
+                selector = "{integration=\"sqlserver\"}"
+
+                stage.label_drop {
+                  values = ["integration"]
+                }
+              }
+            }
+
+  - it: should allow you to restrict the namespaces for logs
+    set:
+      testing: {enabled: true}
+      sqlserver:
+        instances:
+          - name: sqlserver
+            metrics: {enabled: false}
+            logs:
+              enabled: true
+              labelSelectors:
+                app.kubernetes.io/name: sqlserver
+              namespaces:
+                - k8smon
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - matchRegex:
+          path: data["logs.alloy"]
+          pattern: |-
+            \s*rule {
+            \s*  source_labels = \["__meta_kubernetes_namespace","__meta_kubernetes_pod_label_app_kubernetes_io_name"\]
+            \s*  separator = ";"
+            \s*  regex = "\(\?:k8smon\)\;\(\?:sqlserver\)"
+            \s*  target_label = "integration"
+            \s*  replacement = "sqlserver"
+            \s*}

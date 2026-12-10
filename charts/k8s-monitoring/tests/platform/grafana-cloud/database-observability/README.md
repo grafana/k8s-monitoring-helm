@@ -6,7 +6,7 @@
 
 This is a feature test rather than a platform variation. It verifies Database Observability for MySQL, PostgreSQL, and
 SQL Server against Grafana Cloud. MySQL and PostgreSQL use the service integrations with their built-in Database
-Observability. SQL Server uses the `databaseObservability` feature for Database Observability, alongside the `mssql`
+Observability. SQL Server uses the `databaseObservability` feature for Database Observability, alongside the `sqlserver`
 service integration for exporter metrics and logs. Both ship their metrics and logs to the Grafana Cloud metrics and
 logs destinations.
 
@@ -93,9 +93,9 @@ integrations:
           labelSelectors:
             app.kubernetes.io/instance: test-pg-db
 
-  mssql:
+  sqlserver:
     instances:
-      - name: test-mssql-db
+      - name: test-sqlserver-db
         exporter:
           dataSource:
             host: mssql.mssql.svc
@@ -119,7 +119,7 @@ databaseObservability:
   collector: alloy-singleton
   sqlServer:
     instances:
-      - name: test-mssql-db
+      - name: test-sqlserver-db
         connection:
           host: mssql.mssql.svc
           auth:
