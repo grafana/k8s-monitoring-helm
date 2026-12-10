@@ -145,12 +145,6 @@ Be sure perform actual integration testing in a live environment in the main [k8
 |-----|------|---------|-------------|
 | mimir | object | `{"instances":[]}` | Scrape metrics/logs from Mimir |
 
-### Integration: MSSQL
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| mssql | object | `{"instances":[]}` | Scrape metrics/logs from MSSQL |
-
 ### Integration: MySQL
 
 | Key | Type | Default | Description |
@@ -174,6 +168,12 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | postgresql | object | `{"instances":[]}` | Scrape metrics/logs from PostgreSQL |
+
+### Integration: SQL Server
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| sqlserver | object | `{"instances":[]}` | Scrape metrics/logs from SQL Server |
 
 ### Integration: Tempo
 

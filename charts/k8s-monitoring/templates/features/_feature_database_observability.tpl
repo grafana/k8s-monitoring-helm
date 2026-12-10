@@ -60,7 +60,7 @@ Inputs: . (root context)
 */}}
 {{- define "features.databaseObservability.validate.integrationOverlap" }}
 {{- if .Values.integrations.enabled }}
-  {{- range $engine := list (dict "feature" "postgres" "integration" "postgresql" "port" 5432) (dict "feature" "mysql" "integration" "mysql" "port" 3306) }}
+  {{- range $engine := list (dict "feature" "postgresql" "integration" "postgresql" "port" 5432) (dict "feature" "mysql" "integration" "mysql" "port" 3306) }}
     {{- $integrationDefaults := fromYaml ($.Subcharts.integrations.Files.Get (printf "integrations/%s-values.yaml" $engine.integration)) }}
     {{- range $featureInstance := (dig "instances" list (index $.Values.databaseObservability $engine.feature)) }}
       {{- $fc := dig "connection" dict $featureInstance }}
@@ -72,7 +72,7 @@ Inputs: . (root context)
           {{- if and $instance.databaseObservability.enabled $ds.host (not $instance.exporter.dataSourceName) (not $instance.exporter.dataSourceNameFrom) }}
             {{- $integrationKey := printf "%s:%v" (include "features.databaseObservability.normalizeHost" $ds.host) (default $engine.port $ds.port) }}
             {{- $sameDatabase := true }}
-            {{- if and (eq $engine.feature "postgres") $ds.database $fc.database }}{{- $sameDatabase = eq $ds.database $fc.database }}{{- end }}
+            {{- if and (eq $engine.feature "postgresql") $ds.database $fc.database }}{{- $sameDatabase = eq $ds.database $fc.database }}{{- end }}
             {{- if and (eq $featureKey $integrationKey) $sameDatabase }}
               {{- $msg := list "" (printf "The database at %s is observed twice:" $featureKey) }}
               {{- $msg = append $msg (printf "  databaseObservability.%s.instances: %s" $engine.feature $featureInstance.name) }}

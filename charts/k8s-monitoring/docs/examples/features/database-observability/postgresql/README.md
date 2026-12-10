@@ -36,7 +36,7 @@ destinations:
 databaseObservability:
   enabled: true
   collector: alloy-singleton
-  postgres:
+  postgresql:
     instances:
       - name: test-database
         connection:

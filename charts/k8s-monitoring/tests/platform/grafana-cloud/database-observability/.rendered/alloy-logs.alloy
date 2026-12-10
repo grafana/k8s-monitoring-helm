@@ -135,21 +135,21 @@ declare "pod_logs_via_loki" {
       separator = ";"
       regex = "(?:mssql)"
       target_label = "integration"
-      replacement = "mssql"
+      replacement = "sqlserver"
     }
     rule {
       source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
       separator = ";"
       regex = "(?:mssql)"
       target_label = "job"
-      replacement = "integration/mssql"
+      replacement = "integration/sqlserver"
     }
     rule {
       source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
       separator = ";"
       regex = "(?:mssql)"
       target_label = "instance"
-      replacement = "test-mssql-db"
+      replacement = "test-sqlserver-db"
     }
 
     rule {
@@ -239,9 +239,9 @@ declare "pod_logs_via_loki" {
         "service_instance_id" = "service_instance_id",
       }
     }
-    // Integration: MSSQL
+    // Integration: SQL Server
     stage.match {
-      selector = "{integration=\"mssql\"}"
+      selector = "{integration=\"sqlserver\"}"
 
       stage.label_drop {
         values = ["integration"]

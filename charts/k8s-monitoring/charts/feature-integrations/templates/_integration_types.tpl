@@ -8,7 +8,7 @@
 - istio
 - loki
 - mimir
-- mssql
+- sqlserver
 - mysql
 - postgresql
 - tempo

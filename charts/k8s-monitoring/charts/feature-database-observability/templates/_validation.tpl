@@ -5,7 +5,7 @@
   {{- $msg := list "" (printf "The %s feature is enabled, but no databases are defined." $featureName) }}
   {{- $msg = append $msg "Please define at least one database, for example:" }}
   {{- $msg = append $msg "databaseObservability:" }}
-  {{- $msg = append $msg "  postgres:" }}
+  {{- $msg = append $msg "  postgresql:" }}
   {{- $msg = append $msg "    instances:" }}
   {{- $msg = append $msg "      - name: my-database" }}
   {{- $msg = append $msg "        connection:" }}

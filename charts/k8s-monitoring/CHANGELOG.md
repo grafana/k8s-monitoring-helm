@@ -7,7 +7,7 @@
 *   Cluster Metrics: in `eks-proxy` mode, scrape each EKS API server instance individually, so `kube_pod_resource_request` and `kube_pod_resource_limit` are no longer intermittently missing. The `instance` label on these series is now the API server address. (#3286) (@petewall)
 *   Add `processors.k8sattributes.podDeleteGracePeriod` to the Application Observability feature to set the `pod_delete_grace_period` of `otelcol.processor.k8sattributes`, shortening how long stale pod metadata is kept when pod IPs are reused quickly. (#3276) (@petewall)
 *   Add the `databaseObservability` feature for Grafana Database Observability on SQL Server, PostgreSQL, and MySQL. Each database is an instance with its own connection details and credentials, independent of any service integration. SQL Server requires a collector with `alloy.stabilityLevel: experimental`. (@petewall)
-*   Add an exporter-only `mssql` service integration for SQL Server exporter metrics and pod logs. (@petewall)
+*   Add an exporter-only `sqlserver` service integration for SQL Server exporter metrics and pod logs. (@petewall)
 *   Fail the render when the same PostgreSQL or MySQL database is observed by both the `databaseObservability` feature and an integration with `databaseObservability.enabled`. (@petewall)
 
 ## 4.6.4
