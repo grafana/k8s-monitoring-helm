@@ -9,7 +9,7 @@ data from [Microsoft SQL Server](https://www.microsoft.com/sql-server) using the
 
 The Alloy `database_observability.sql_server` component is experimental, so the collector sets
 `alloy.stabilityLevel: experimental`. The connection details and credentials are independent of the `sqlserver`
-service integration. To also gather exporter metrics and logs for the same server, add an `integrations.mssql` instance.
+service integration. To also gather exporter metrics and logs for the same server, add an `integrations.sqlserver` instance.
 
 ## Values
 
@@ -39,7 +39,7 @@ databaseObservability:
     instances:
       - name: test-database
         connection:
-          host: mssql.mssql.svc
+          host: sqlserver.sqlserver.svc
           auth:
             usernameKey: username
             passwordKey: password
@@ -48,8 +48,8 @@ databaseObservability:
             trustServerCertificate: "true"
         secret:
           create: false
-          name: mssql-credentials
-          namespace: mssql
+          name: sqlserver-credentials
+          namespace: sqlserver
 
 collectors:
   alloy-singleton:

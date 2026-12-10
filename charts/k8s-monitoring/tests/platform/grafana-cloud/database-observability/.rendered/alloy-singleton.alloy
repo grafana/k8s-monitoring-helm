@@ -8,15 +8,15 @@ declare "db_observability" {
   }
 
   remote.kubernetes.secret "test_sqlserver_db" {
-    name      = "mssql-credentials"
-    namespace = "mssql"
+    name      = "sqlserver-credentials"
+    namespace = "sqlserver"
   } // remote.kubernetes.secret "test_sqlserver_db"
 
   database_observability.sql_server "test_sqlserver_db" {
     data_source_name = string.format("sqlserver://%s:%s@%s:%d?encrypt=true&TrustServerCertificate=true",
       encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.test_sqlserver_db.data["username"])),
       encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.test_sqlserver_db.data["password"])),
-      "mssql.mssql.svc",
+      "sqlserver.sqlserver.svc",
       1433,
     )
     forward_to = [loki.relabel.sqlserver_test_sqlserver_db.receiver]
@@ -73,15 +73,15 @@ declare "sqlserver_integration" {
   }
 
   remote.kubernetes.secret "test_sqlserver_db" {
-    name      = "mssql-credentials"
-    namespace = "mssql"
+    name      = "sqlserver-credentials"
+    namespace = "sqlserver"
   } // remote.kubernetes.secret "test_sqlserver_db"
 
   prometheus.exporter.mssql "test_sqlserver_db" {
     connection_string = string.format("sqlserver://%s:%s@%s:%d?encrypt=true&TrustServerCertificate=true",
       encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.test_sqlserver_db.data["username"])),
       encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.test_sqlserver_db.data["password"])),
-      "mssql.mssql.svc",
+      "sqlserver.sqlserver.svc",
       1433,
     )
   }

@@ -3,10 +3,10 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: mssql-workload
-  namespace: mssql
+  name: sqlserver-workload
+  namespace: sqlserver
   labels:
-    app.kubernetes.io/name: mssql-workload
+    app.kubernetes.io/name: sqlserver-workload
 spec:
   restartPolicy: Always
   containers:
@@ -16,21 +16,21 @@ spec:
         - name: SQLCMDPASSWORD
           valueFrom:
             secretKeyRef:
-              name: mssql-credentials
+              name: sqlserver-credentials
               key: password
       command:
         - /bin/bash
         - -c
         - |
           set -u
-          until /opt/mssql-tools/bin/sqlcmd -S mssql.mssql.svc -U sa -Q "SELECT 1" >/dev/null 2>&1; do
+          until /opt/mssql-tools/bin/sqlcmd -S sqlserver.sqlserver.svc -U sa -Q "SELECT 1" >/dev/null 2>&1; do
             echo "Waiting for MSSQL to accept connections..."
             sleep 5
           done
-          /opt/mssql-tools/bin/sqlcmd -S mssql.mssql.svc -U sa -Q "IF DB_ID('integration') IS NULL CREATE DATABASE integration;"
-          /opt/mssql-tools/bin/sqlcmd -S mssql.mssql.svc -U sa -d integration -Q "IF OBJECT_ID('events') IS NULL CREATE TABLE events (id INT IDENTITY PRIMARY KEY, created_at DATETIME2 DEFAULT SYSUTCDATETIME(), message NVARCHAR(100));"
+          /opt/mssql-tools/bin/sqlcmd -S sqlserver.sqlserver.svc -U sa -Q "IF DB_ID('integration') IS NULL CREATE DATABASE integration;"
+          /opt/mssql-tools/bin/sqlcmd -S sqlserver.sqlserver.svc -U sa -d integration -Q "IF OBJECT_ID('events') IS NULL CREATE TABLE events (id INT IDENTITY PRIMARY KEY, created_at DATETIME2 DEFAULT SYSUTCDATETIME(), message NVARCHAR(100));"
           while true; do
-            /opt/mssql-tools/bin/sqlcmd -S mssql.mssql.svc -U sa -d integration -Q "INSERT INTO events (message) VALUES (CONVERT(NVARCHAR(100), NEWID())); SELECT COUNT(*) AS records FROM events;"
+            /opt/mssql-tools/bin/sqlcmd -S sqlserver.sqlserver.svc -U sa -d integration -Q "INSERT INTO events (message) VALUES (CONVERT(NVARCHAR(100), NEWID())); SELECT COUNT(*) AS records FROM events; RAISERROR('workload heartbeat', 10, 1) WITH LOG;"
             echo "query-worker: wrote and counted rows in integration.events"
             sleep 10
           done

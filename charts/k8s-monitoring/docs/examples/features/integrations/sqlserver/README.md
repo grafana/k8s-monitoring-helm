@@ -35,7 +35,7 @@ integrations:
       - name: test-database
         exporter:
           dataSource:
-            host: mssql.mssql.svc
+            host: sqlserver.sqlserver.svc
             auth:
               usernameKey: username
               passwordKey: password
@@ -44,12 +44,12 @@ integrations:
               trustServerCertificate: "true"
         secret:
           create: false
-          name: mssql-credentials
-          namespace: mssql
+          name: sqlserver-credentials
+          namespace: sqlserver
         logs:
           enabled: true
           labelSelectors:
-            app.kubernetes.io/name: mssql
+            app.kubernetes.io/name: sqlserver
 
 podLogsViaLoki:
   enabled: true
