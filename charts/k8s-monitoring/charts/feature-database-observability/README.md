@@ -15,6 +15,8 @@ Supported engines:
 | Engine     | Values key          | Reference                                             |
 |------------|---------------------|-------------------------------------------------------|
 | SQL Server | `sqlServer`         | [SQL Server instance reference](docs/databases/sql-server.md) |
+| PostgreSQL | `postgres`          | [PostgreSQL instance reference](docs/databases/postgres.md) |
+| MySQL      | `mysql`             | [MySQL instance reference](docs/databases/mysql.md) |
 
 ## Usage
 
@@ -35,8 +37,8 @@ Enabling the feature without defining any database fails with a message asking f
 
 ### Collector requirements
 
-*   The `database_observability.sql_server` component is experimental. The collector that runs it must set
-    `alloy.stabilityLevel: experimental`. The chart does not set this for you.
+*   The `database_observability.sql_server` component is experimental. The collector that runs SQL Server instances
+    must set `alloy.stabilityLevel: experimental`. The chart does not set this for you. PostgreSQL and MySQL are generally available.
 *   Each instance is observed by a single Alloy component, so run the feature on a single-replica collector, such as one
     using the `singleton` preset.
 
@@ -87,6 +89,18 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | global.scrapeNativeHistograms | bool | `false` | Whether to scrape native histograms. |
 | global.scrapeProtocols | list | `["OpenMetricsText1.0.0","OpenMetricsText0.0.1","PrometheusText0.0.4"]` | The protocols to negotiate during a Prometheus metrics scrape, in order of preference. |
 | global.scrapeTimeout | string | `"10s"` | The timeout for scraping metrics. |
+
+### MySQL
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| mysql.instances | list | `[]` | MySQL instances to observe. This component is generally available, so no stability level is required. |
+
+### PostgreSQL
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| postgres.instances | list | `[]` | PostgreSQL instances to observe. This component is generally available, so no stability level is required. |
 
 ### SQL Server
 

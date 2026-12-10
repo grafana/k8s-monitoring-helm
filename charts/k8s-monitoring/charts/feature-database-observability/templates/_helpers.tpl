@@ -26,6 +26,8 @@
 {{/* The instance lists, keyed by engine. Inputs: . (feature values) */}}
 {{- define "feature.databaseObservability.engines" }}
 - sqlServer
+- postgres
+- mysql
 {{- end }}
 
 {{/* Returns "true" when any engine has at least one instance. Inputs: . (feature values) */}}

@@ -9,5 +9,11 @@ declare "db_observability" {
   {{- range $instance := $.Values.sqlServer.instances }}
     {{- include "databaseObservability.sqlServer.include" (deepCopy $ | merge (dict "instance" $instance)) | nindent 2 }}
   {{- end }}
+  {{- range $instance := $.Values.mysql.instances }}
+    {{- include "databaseObservability.mysql.include" (deepCopy $ | merge (dict "instance" $instance)) | nindent 2 }}
+  {{- end }}
+  {{- range $instance := $.Values.postgres.instances }}
+    {{- include "databaseObservability.postgres.include" (deepCopy $ | merge (dict "instance" $instance)) | nindent 2 }}
+  {{- end }}
 }
 {{- end -}}

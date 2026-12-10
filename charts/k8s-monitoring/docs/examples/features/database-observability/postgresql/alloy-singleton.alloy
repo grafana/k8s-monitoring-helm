@@ -1,4 +1,5 @@
-declare "postgresql_integration" {
+// Feature: Database Observability
+declare "db_observability" {
   argument "metrics_destinations" {
     comment = "Must be a list of metric destinations where collected metrics should be forwarded to"
   }
@@ -11,52 +12,17 @@ declare "postgresql_integration" {
     namespace = "postgresql"
   } // remote.kubernetes.secret "test_database"
 
-  prometheus.exporter.postgres "test_database" {
-    data_source_names = [string.format("postgresql://%s:%s@%s:%d/postgres?sslmode=disable",
-      encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.test_database.data["postgres-username"])),
-      encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.test_database.data["postgres-password"])),
-      "test-database-postgresql.postgresql.svc",
-      5432,
-    )]
-    enabled_collectors = ["database","locks","replication","replication_slot","stat_bgwriter","stat_database","stat_progress_vacuum","stat_statements","stat_user_tables","statio_user_tables","wal"]
-    autodiscovery {
-      enabled = true
-    }
-    disable_default_metrics = false
-    disable_settings_metrics = false
-  }
-
   database_observability.postgres "test_database" {
-    targets = prometheus.exporter.postgres.test_database.targets
-    data_source_name = string.format("postgresql://%s:%s@%s:%d/postgres?sslmode=disable",
+    data_source_name = string.format("postgres://%s:%s@%s:%d/postgres?sslmode=disable",
       encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.test_database.data["postgres-username"])),
       encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.test_database.data["postgres-password"])),
       "test-database-postgresql.postgresql.svc",
       5432,
     )
-    exclude_current_user = true
-    explain_plans {
-      collect_interval = "1m"
-      per_collect_ratio = "1"
-    }
-    query_details {
-      collect_interval = "1m"
-    }
-    query_samples {
-      collect_interval = "15s"
-      disable_query_redaction = false
-      enable_pre_classified_wait_events = true
-    }
-    schema_details {
-      collect_interval = "1m"
-    }
-    enable_collectors = ["explain_plans","query_details","query_samples","schema_details"]
-
-    forward_to = [loki.relabel.database_observability_postgres_test_database.receiver]
+    forward_to = [loki.relabel.postgres_test_database.receiver]
   }
 
-  loki.relabel "database_observability_postgres_test_database" {
-    forward_to = argument.logs_destinations.value
+  loki.relabel "postgres_test_database" {
     rule {
       target_label = "job"
       replacement = "integrations/db-o11y"
@@ -69,9 +35,10 @@ declare "postgresql_integration" {
       target_label = "instance"
       replacement = "test-database"
     }
+    forward_to = argument.logs_destinations.value
   }
 
-  discovery.relabel "database_observability_postgres_test_database" {
+  discovery.relabel "postgres_test_database" {
     targets = database_observability.postgres.test_database.targets
     rule {
       target_label = "job"
@@ -86,21 +53,17 @@ declare "postgresql_integration" {
       replacement = "test-database"
     }
   }
-  prometheus.scrape "test_database" {
-    targets = discovery.relabel.database_observability_postgres_test_database.output
-    clustering {
-      enabled = true
-    }
 
+  prometheus.scrape "postgres_test_database" {
+    targets = discovery.relabel.postgres_test_database.output
+    job_name = "integrations/db-o11y"
     scrape_interval = "60s"
     scrape_timeout = "10s"
     scrape_protocols = ["OpenMetricsText1.0.0","OpenMetricsText0.0.1","PrometheusText0.0.4"]
-    scrape_classic_histograms = false
-    scrape_native_histograms = false
     forward_to = argument.metrics_destinations.value
   }
 }
-postgresql_integration "integration" {
+db_observability "feature" {
   metrics_destinations = [
     prometheus.remote_write.prometheus.receiver,
   ]
@@ -109,39 +72,47 @@ postgresql_integration "integration" {
   ]
 }
 // Self Reporting
-prometheus.exporter.static "kubernetes_monitoring_telemetry" {
-  text = `
+prometheus.exporter.unix "kubernetes_monitoring_telemetry" {
+  set_collectors = ["textfile"]
+  textfile {
+    directory = "/etc/release-info"
+  }
+} // prometheus.exporter.unix "kubernetes_monitoring_telemetry"
 
-# HELP grafana_kubernetes_monitoring_build_info A metric to report the version of the Kubernetes Monitoring Helm chart
-# TYPE grafana_kubernetes_monitoring_build_info gauge
-grafana_kubernetes_monitoring_build_info{version="4.6.3", namespace="default"} 1
-# HELP grafana_kubernetes_monitoring_feature_info A metric to report the enabled features of the Kubernetes Monitoring Helm chart
-# TYPE grafana_kubernetes_monitoring_feature_info gauge
-grafana_kubernetes_monitoring_feature_info{feature="integrations", sources="postgresql", version="1.0.0"} 1
-grafana_kubernetes_monitoring_feature_info{feature="podLogsViaLoki", version="1.0.0"} 1
-# HELP grafana_kubernetes_monitoring_destination_info_count A metric to report the number of enabled destinations grouped by type and configuration
-# TYPE grafana_kubernetes_monitoring_destination_info_count gauge
-grafana_kubernetes_monitoring_destination_info_count{rules_enabled="false", type="prometheus"} 1
-grafana_kubernetes_monitoring_destination_info_count{type="loki"} 1
-# HELP grafana_kubernetes_monitoring_collector_info A metric to report the collectors of the Kubernetes Monitoring Helm chart
-# TYPE grafana_kubernetes_monitoring_collector_info gauge
-grafana_kubernetes_monitoring_collector_info{kind="daemonset", name="alloy-logs", presets="filesystem-log-reader,daemonset", type="alloy"} 1
-grafana_kubernetes_monitoring_collector_info{kind="deployment", name="alloy-singleton", presets="singleton", replicas="1", type="alloy"} 1
-# EOF
-  `
-} // prometheus.exporter.static "kubernetes_monitoring_telemetry"
+discovery.relabel "kubernetes_monitoring_telemetry" {
+  targets = prometheus.exporter.unix.kubernetes_monitoring_telemetry.targets
+  rule {
+    target_label = "instance"
+    action = "replace"
+    replacement = "k8smon"
+  }
+  rule {
+    target_label = "job"
+    action = "replace"
+    replacement = "integrations/kubernetes/kubernetes_monitoring_telemetry"
+  }
+} // discovery.relabel "kubernetes_monitoring_telemetry"
 
 prometheus.scrape "kubernetes_monitoring_telemetry" {
   job_name   = "integrations/kubernetes/kubernetes_monitoring_telemetry"
-  targets    = prometheus.exporter.static.kubernetes_monitoring_telemetry.targets
+  targets    = discovery.relabel.kubernetes_monitoring_telemetry.output
   scrape_interval = "60s"
   clustering {
     enabled = true
   }
+  forward_to = [prometheus.relabel.kubernetes_monitoring_telemetry.receiver]
+} // prometheus.scrape "kubernetes_monitoring_telemetry"
+
+prometheus.relabel "kubernetes_monitoring_telemetry" {
+  rule {
+    source_labels = ["__name__"]
+    regex = "grafana_kubernetes_monitoring_.*"
+    action = "keep"
+  }
   forward_to = [
     prometheus.remote_write.prometheus.receiver,
   ]
-} // prometheus.scrape "kubernetes_monitoring_telemetry"
+} // prometheus.relabel "kubernetes_monitoring_telemetry"
 
 
 

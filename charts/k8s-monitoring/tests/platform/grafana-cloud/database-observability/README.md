@@ -4,9 +4,11 @@
 -->
 # Grafana Cloud: Database Observability
 
-This is a feature test rather than a platform variation. It verifies Database Observability for MySQL and PostgreSQL
-against Grafana Cloud: the chart deploys the database exporters, enables the database observability collectors, and
-ships both the database metrics and logs to the Grafana Cloud metrics and logs destinations.
+This is a feature test rather than a platform variation. It verifies Database Observability for MySQL, PostgreSQL, and
+SQL Server against Grafana Cloud. MySQL and PostgreSQL use the service integrations with their built-in Database
+Observability. SQL Server uses the `databaseObservability` feature for Database Observability, alongside the `mssql`
+service integration for exporter metrics and logs. Both ship their metrics and logs to the Grafana Cloud metrics and
+logs destinations.
 
 ## Values
 
@@ -90,6 +92,46 @@ integrations:
           enabled: true
           labelSelectors:
             app.kubernetes.io/instance: test-pg-db
+
+  mssql:
+    instances:
+      - name: test-mssql-db
+        exporter:
+          dataSource:
+            host: mssql.mssql.svc
+            auth:
+              usernameKey: username
+              passwordKey: password
+            params:
+              encrypt: "true"
+              trustServerCertificate: "true"
+        secret:
+          create: false
+          name: mssql-credentials
+          namespace: mssql
+        logs:
+          enabled: true
+          labelSelectors:
+            app.kubernetes.io/name: mssql
+
+databaseObservability:
+  enabled: true
+  collector: alloy-singleton
+  sqlServer:
+    instances:
+      - name: test-mssql-db
+        connection:
+          host: mssql.mssql.svc
+          auth:
+            usernameKey: username
+            passwordKey: password
+          params:
+            encrypt: "true"
+            trustServerCertificate: "true"
+        secret:
+          create: false
+          name: mssql-credentials
+          namespace: mssql
 
 podLogsViaLoki:
   enabled: true

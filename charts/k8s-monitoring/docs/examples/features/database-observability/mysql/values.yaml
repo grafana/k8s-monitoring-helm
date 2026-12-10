@@ -15,42 +15,22 @@ destinations:
       username: loki
       password: lokipassword
 
-integrations:
+databaseObservability:
+  enabled: true
   collector: alloy-singleton
   mysql:
     instances:
       - name: test-db
-        exporter:
-          enabled: true
-          collectors:
-            perfSchemaEventsStatements:
-              enabled: true
-          dataSource:
-            host: test-database-mysql.mysql.svc
-            auth:
-              usernameKey: mysql-username
-              passwordKey: mysql-root-password
-        databaseObservability:
-          enabled: true
+        connection:
+          host: test-database-mysql.mysql.svc
+          auth:
+            usernameKey: mysql-username
+            passwordKey: mysql-root-password
         secret:
           create: false
           name: test-database-mysql
           namespace: mysql
-        logs:
-          enabled: true
-          labelSelectors:
-            app.kubernetes.io/instance: test-database
-
-podLogsViaLoki:
-  enabled: true
-  collector: alloy-logs
-  onlyGatherNewLogLines: false
 
 collectors:
   alloy-singleton:
     presets: [singleton]
-    alloy:
-      stabilityLevel: experimental
-
-  alloy-logs:
-    presets: [filesystem-log-reader, daemonset]

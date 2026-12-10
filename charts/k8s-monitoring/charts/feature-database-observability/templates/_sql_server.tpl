@@ -75,28 +75,7 @@ string.format("sqlserver://%s:%d{{ $params | replace "%" "%%" }}",
 database_observability.sql_server {{ $component | quote }} {
   data_source_name = {{ include "databaseObservability.sqlServer.datasource" . | indent 2 | trim }}
   forward_to = [loki.relabel.{{ $name }}.receiver]
-{{- $cp := .cloudProvider }}
-{{- if or $cp.aws.arn $cp.azure.subscriptionId $cp.gcp.connectionName }}
-  cloud_provider {
-  {{- if $cp.aws.arn }}
-    aws {
-      arn = {{ $cp.aws.arn | quote }}
-    }
-  {{- else if $cp.azure.subscriptionId }}
-    azure {
-      subscription_id = {{ $cp.azure.subscriptionId | quote }}
-      resource_group = {{ $cp.azure.resourceGroup | quote }}
-    {{- if $cp.azure.serverName }}
-      server_name = {{ $cp.azure.serverName | quote }}
-    {{- end }}
-    }
-  {{- else }}
-    gcp {
-      connection_name = {{ $cp.gcp.connectionName | quote }}
-    }
-  {{- end }}
-  }
-{{- end }}
+{{- include "databaseObservability.cloudProvider" .cloudProvider }}
 {{- include "databaseObservability.attr" (dict "name" "enable_collectors" "value" .enableCollectors) | indent 2 }}
 {{- include "databaseObservability.attr" (dict "name" "disable_collectors" "value" .disableCollectors) | indent 2 }}
 {{- include "databaseObservability.attr" (dict "name" "exclude_databases" "value" .excludeDatabases) | indent 2 }}
