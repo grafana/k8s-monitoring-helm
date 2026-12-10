@@ -20,6 +20,10 @@ declare "db_observability" {
       3306,
     )
     forward_to = [loki.relabel.mysql_test_db.receiver]
+    allow_update_performance_schema_settings = true
+    query_samples {
+      auto_enable_setup_consumers = true
+    }
   }
 
   loki.relabel "mysql_test_db" {

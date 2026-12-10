@@ -30,6 +30,11 @@ databaseObservability:
           create: false
           name: test-database-mysql
           namespace: mysql
+        # The test user may change performance_schema, so let the component enable the
+        # setup_consumers that query and sample activity need.
+        allowUpdatePerformanceSchemaSettings: true
+        querySamples:
+          autoEnableSetupConsumers: true
 
 collectors:
   alloy-singleton:
