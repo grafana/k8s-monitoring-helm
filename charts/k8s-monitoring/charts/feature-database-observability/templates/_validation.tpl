@@ -5,7 +5,7 @@
   {{- $msg := list "" (printf "The %s feature is enabled, but no databases are defined." $featureName) }}
   {{- $msg = append $msg "Please define at least one database, for example:" }}
   {{- $msg = append $msg "databaseObservability:" }}
-  {{- $msg = append $msg "  sqlServer:" }}
+  {{- $msg = append $msg "  postgres:" }}
   {{- $msg = append $msg "    instances:" }}
   {{- $msg = append $msg "      - name: my-database" }}
   {{- $msg = append $msg "        connection:" }}
@@ -14,15 +14,15 @@
   {{- fail (join "\n" $msg) }}
 {{- end }}
 
+{{- $names := list }}
 {{- range $engine := include "feature.databaseObservability.engines" .Values | fromYamlArray }}
-  {{- $names := list }}
   {{- range $instance := (index $.Values $engine).instances }}
     {{- $name := dig "name" "" $instance }}
     {{- if not $name }}
       {{- fail (printf "\nEvery %s.%s instance requires a name." "databaseObservability" $engine) }}
     {{- end }}
     {{- if has $name $names }}
-      {{- fail (printf "\nThe %s.instances name %q is used more than once. Instance names must be unique." $engine $name) }}
+      {{- fail (printf "\nThe %s.instances name %q is used more than once. Instance names must be unique across all engines." $engine $name) }}
     {{- end }}
     {{- $names = append $names $name }}
     {{- $connection := dig "connection" dict $instance }}

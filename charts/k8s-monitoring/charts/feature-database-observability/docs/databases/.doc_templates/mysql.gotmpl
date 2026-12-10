@@ -1,0 +1,36 @@
+# MySQL
+
+Database Observability for MySQL runs the
+[`database_observability.mysql` Alloy component](https://grafana.com/docs/alloy/latest/reference/components/database_observability/database_observability.mysql/)
+against the database. The component is generally available, so no collector stability level is required.
+
+This is independent of the `mysql` service integration: it has its own connection details and credentials, and no
+separate exporter is deployed. The component runs the exporter itself. To tune it, set the `exporter` values.
+
+## Enabling
+
+```yaml
+databaseObservability:
+  enabled: true
+  mysql:
+    instances:
+      - name: orders-db
+        connection:
+          host: orders-db.default.svc
+                    auth:
+            username: db-o11y
+            password: my-password
+
+collectors:
+  alloy-singleton:
+    presets: [singleton]
+```
+
+Run the collector as a single replica, because each instance is observed by one Alloy component.
+
+## Permissions
+
+The database user needs the grants and `performance_schema` settings described in the
+[Database Observability setup guide](https://grafana.com/docs/grafana-cloud/monitor-infrastructure/database-observability/set-up/mysql/).
+
+{{ template "chart.valuesSection" . }}

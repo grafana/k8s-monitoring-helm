@@ -77,6 +77,46 @@ integrations:
           labelSelectors:
             app.kubernetes.io/instance: test-pg-db
 
+  mssql:
+    instances:
+      - name: test-mssql-db
+        exporter:
+          dataSource:
+            host: mssql.mssql.svc
+            auth:
+              usernameKey: username
+              passwordKey: password
+            params:
+              encrypt: "true"
+              trustServerCertificate: "true"
+        secret:
+          create: false
+          name: mssql-credentials
+          namespace: mssql
+        logs:
+          enabled: true
+          labelSelectors:
+            app.kubernetes.io/name: mssql
+
+databaseObservability:
+  enabled: true
+  collector: alloy-singleton
+  sqlServer:
+    instances:
+      - name: test-mssql-db
+        connection:
+          host: mssql.mssql.svc
+          auth:
+            usernameKey: username
+            passwordKey: password
+          params:
+            encrypt: "true"
+            trustServerCertificate: "true"
+        secret:
+          create: false
+          name: mssql-credentials
+          namespace: mssql
+
 podLogsViaLoki:
   enabled: true
   collector: alloy-logs

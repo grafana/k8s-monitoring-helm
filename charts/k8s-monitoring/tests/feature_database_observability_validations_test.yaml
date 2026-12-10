@@ -38,3 +38,89 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "Database Observability"
+
+  - it: fails when a postgres database is also observed by the postgresql integration
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      databaseObservability:
+        enabled: true
+        collector: alloy-singleton
+        postgres:
+          instances:
+            - name: orders
+              connection: {host: Orders-DB.default.svc.cluster.local}
+      integrations:
+        enabled: true
+        collector: alloy-singleton
+        postgresql:
+          instances:
+            - name: orders
+              exporter:
+                dataSource: {host: orders-db.default.svc}
+              databaseObservability: {enabled: true}
+      collectors:
+        alloy-singleton:
+          presets: [singleton]
+    asserts:
+      - failedTemplate:
+          errorPattern: "observed twice"
+
+  - it: passes when the integration does not enable database observability
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      databaseObservability:
+        enabled: true
+        collector: alloy-singleton
+        mysql:
+          instances:
+            - name: orders
+              connection: {host: orders-db.default.svc}
+      integrations:
+        enabled: true
+        collector: alloy-singleton
+        mysql:
+          instances:
+            - name: orders
+              exporter:
+                dataSource: {host: orders-db.default.svc}
+              logs: {enabled: false}
+      collectors:
+        alloy-singleton:
+          presets: [singleton]
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: fails when a mysql database is also observed by the mysql integration
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      databaseObservability:
+        enabled: true
+        collector: alloy-singleton
+        mysql:
+          instances:
+            - name: orders
+              connection: {host: orders-db.default.svc, port: 3306}
+      integrations:
+        enabled: true
+        collector: alloy-singleton
+        mysql:
+          instances:
+            - name: other-name
+              exporter:
+                dataSource: {host: orders-db.default.svc}
+              databaseObservability: {enabled: true}
+      collectors:
+        alloy-singleton:
+          presets: [singleton]
+    asserts:
+      - failedTemplate:
+          errorPattern: "integrations.mysql.instances: other-name"

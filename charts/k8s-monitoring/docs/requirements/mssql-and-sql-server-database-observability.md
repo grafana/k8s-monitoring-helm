@@ -2,7 +2,7 @@
 
 Covers SQL Server, Postgres and MySQL.
 
-Status: IN PROGRESS. Plan steps 1-3 complete and step 4 done for SQL Server (see section 5); Postgres, MySQL and the remaining steps are next.
+Status: IN PROGRESS. Plan steps 1-4 complete (SQL Server, PostgreSQL, MySQL, overlap validator, reworked old examples); steps 5-7 and Q10 remain.
 Branch: `petewall/mssql-decoupled-dbo11y` (from `main`)
 Supersedes (does not replace yet): PR #3202 `petewall/mssql-integration`
 
@@ -173,10 +173,10 @@ Reference Alloy configs supplied (grafana/kube-manifests, `ConfigMap-alloy.yaml`
     new feature (added in step 6, once it exists).
 3.  **Verify the DBO11y component contract** (DONE, see section 8) against Alloy docs / Cristian's examples: arguments, whether `targets`
     is exported and needs scraping, `cloud_provider`, collector blocks, required SQL Server grants. Resolve Q4.
-4.  **Add `feature-database-observability`** (IN PROGRESS: SQL Server DONE, with parent wiring, the empty-feature validator R12b,
-    stability tests R9a, and an example with a live integration test. Postgres, MySQL and the overlap validator R12a remain) (scaffolded from `docs/create-a-new-feature/`), SQL Server first, then Postgres,
-    then MySQL, each with its own values, templates, secret handling, schema, validation, and
-    collector assignment (R6-R12).
+4.  **Add `feature-database-observability`** (DONE for SQL Server, PostgreSQL and MySQL: parent wiring, the empty-feature
+    validator R12b, stability tests R9a, the best-effort overlap validator R12a, unique instance names across engines, and
+    examples with live integration tests. The old `database-observability/{mysql,postgresql}` examples were reworked to
+    use the new feature, R15a). Each engine has its own values, templates, secret handling, schema and tests (R6-R12).
 5.  **Tests and examples** (R14, R15), including a live test against SQL Server.
 6.  **Docs, AGENTS.md, CHANGELOG** (R13, R16).
 7.  Open the PR with a description written by Pete. Ask Cristian to review the DBO11y feature specifically.
