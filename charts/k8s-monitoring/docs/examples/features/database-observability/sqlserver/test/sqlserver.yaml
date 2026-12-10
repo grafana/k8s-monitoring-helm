@@ -2,13 +2,13 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: mssql
+  name: sqlserver
 ---
 apiVersion: v1
 kind: Secret
 metadata:
-  name: mssql-credentials
-  namespace: mssql
+  name: sqlserver-credentials
+  namespace: sqlserver
 type: Opaque
 stringData:
   username: sa
@@ -18,22 +18,22 @@ stringData:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: mssql
-  namespace: mssql
+  name: sqlserver
+  namespace: sqlserver
   labels:
-    app.kubernetes.io/name: mssql
+    app.kubernetes.io/name: sqlserver
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: mssql
+      app.kubernetes.io/name: sqlserver
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: mssql
+        app.kubernetes.io/name: sqlserver
     spec:
       containers:
-        - name: mssql
+        - name: sqlserver
           image: mcr.microsoft.com/mssql/server:2022-latest
           ports:
             - name: sql
@@ -46,7 +46,7 @@ spec:
             - name: MSSQL_SA_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: mssql-credentials
+                  name: sqlserver-credentials
                   key: password
           readinessProbe:
             tcpSocket:
@@ -60,11 +60,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: mssql
-  namespace: mssql
+  name: sqlserver
+  namespace: sqlserver
 spec:
   selector:
-    app.kubernetes.io/name: mssql
+    app.kubernetes.io/name: sqlserver
   ports:
     - name: sql
       port: 1433
