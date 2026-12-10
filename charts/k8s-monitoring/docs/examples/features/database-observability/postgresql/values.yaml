@@ -15,46 +15,24 @@ destinations:
       username: loki
       password: lokipassword
 
-integrations:
+databaseObservability:
+  enabled: true
   collector: alloy-singleton
   postgresql:
     instances:
       - name: test-database
-        exporter:
-          dataSource:
-            host: test-database-postgresql.postgresql.svc
-            database: postgres
-            auth:
-              usernameKey: postgres-username
-              passwordKey: postgres-password
-            sslmode: disable
-          autoDiscovery:
-            enabled: true
-          collectors:
-            statStatements:
-              enabled: true
-        databaseObservability:
-          enabled: true
+        connection:
+          host: test-database-postgresql.postgresql.svc
+          database: postgres
+          sslmode: disable
+          auth:
+            usernameKey: postgres-username
+            passwordKey: postgres-password
         secret:
           create: false
           name: test-database-postgresql
           namespace: postgresql
-        logs:
-          enabled: true
-          labelSelectors:
-            app.kubernetes.io/instance: test-database
-
-
-podLogsViaLoki:
-  enabled: true
-  collector: alloy-logs
-  onlyGatherNewLogLines: false
 
 collectors:
   alloy-singleton:
     presets: [singleton]
-    alloy:
-      stabilityLevel: experimental
-
-  alloy-logs:
-    presets: [filesystem-log-reader, daemonset]

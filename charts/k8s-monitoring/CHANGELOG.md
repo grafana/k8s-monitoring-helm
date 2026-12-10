@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+*   Add the `databaseObservability` feature for Grafana Database Observability on SQL Server, PostgreSQL, and MySQL. Each database is an instance with its own connection details and credentials, independent of any service integration. SQL Server requires a collector with `alloy.stabilityLevel: experimental`. (@petewall)
+*   Add an exporter-only `sqlserver` service integration for SQL Server exporter metrics and pod logs. (@petewall)
+*   Fail the render when the same PostgreSQL or MySQL database is observed by both the `databaseObservability` feature and an integration with `databaseObservability.enabled`. (@petewall)
 *   Treat `loki.secretfilter` as generally available, as Alloy does since v1.20, so secret filtering in the Pod logs features no longer requires the collector's `stabilityLevel: experimental`. (#3250) (@khaykingleb)
 *   Document how to assign Auto-Instrumentation to a collector when upgrading from v3 with multiple enabled collectors. (#3063) (@skl)
 *   Fail with guidance when `remoteConfig.name` is longer than 64 characters, the Fleet Management limit. `nameFrom` is evaluated at runtime and is not checked. (@petewall)

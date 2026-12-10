@@ -21,6 +21,8 @@ dependencies:
   - file: dependencies/mysql-workload.yaml
   - file: dependencies/postgresql.yaml
   - file: dependencies/postgresql-workload.yaml
+  - file: dependencies/sqlserver.yaml
+  - file: dependencies/sqlserver-workload.yaml
   - file: grafana-cloud-credentials.yaml
   - preset: test-parameters
     namespace: toolbox
@@ -44,6 +46,9 @@ tests:
             - query: database_observability_setup_consumers_enabled{cluster="$clusterName", job="integrations/db-o11y"}
               type: promql
 
+            - query: database_observability_connection_info{cluster="$clusterName", job="integrations/db-o11y", instance="test-sqlserver-db"}
+              type: promql
+
             # MySQL metrics
             - query: mysqld_exporter_build_info{cluster="$clusterName", job="integrations/db-o11y"}
               type: promql
@@ -62,4 +67,15 @@ tests:
             - query: 'avg(count_over_time({cluster="$clusterName", job="integrations/db-o11y", instance="test-pg-db"}[1m]))'
               type: logql
             - query: 'avg(count_over_time({cluster="$clusterName", job="integrations/db-o11y", instance="test-mysql-db"}[1m]))'
+              type: logql
+            - query: 'avg(count_over_time({cluster="$clusterName", job="integrations/db-o11y", instance="test-sqlserver-db"}[1m]))'
+              type: logql
+
+            # SQL Server integration (exporter) metrics and logs
+            - query: up{cluster="$clusterName", job="integration/sqlserver", instance="test-sqlserver-db"}
+              type: promql
+              expect:
+                value: 1
+                operator: ==
+            - query: 'avg(count_over_time({cluster="$clusterName", job="integration/sqlserver", instance="test-sqlserver-db"}[1m]))'
               type: logql

@@ -41,6 +41,10 @@ integrations:
               passwordKey: mysql-root-password
         databaseObservability:
           enabled: true
+          allowUpdatePerformanceSchemaSettings: true
+          collectors:
+            querySamples:
+              autoEnableSetupConsumers: true
         secret:
           create: false
           name: test-mysql-db
@@ -76,6 +80,46 @@ integrations:
           enabled: true
           labelSelectors:
             app.kubernetes.io/instance: test-pg-db
+
+  sqlserver:
+    instances:
+      - name: test-sqlserver-db
+        exporter:
+          dataSource:
+            host: sqlserver.sqlserver.svc
+            auth:
+              usernameKey: username
+              passwordKey: password
+            params:
+              encrypt: "true"
+              trustServerCertificate: "true"
+        secret:
+          create: false
+          name: sqlserver-credentials
+          namespace: sqlserver
+        logs:
+          enabled: true
+          labelSelectors:
+            app.kubernetes.io/name: sqlserver
+
+databaseObservability:
+  enabled: true
+  collector: alloy-singleton
+  sqlServer:
+    instances:
+      - name: test-sqlserver-db
+        connection:
+          host: sqlserver.sqlserver.svc
+          auth:
+            usernameKey: username
+            passwordKey: password
+          params:
+            encrypt: "true"
+            trustServerCertificate: "true"
+        secret:
+          create: false
+          name: sqlserver-credentials
+          namespace: sqlserver
 
 podLogsViaLoki:
   enabled: true

@@ -49,9 +49,19 @@ tests:
             LOKI_PASS: lokipassword
 
           queries:
-            # MySQL metrics
-            - query: mysqld_exporter_build_info{cluster="$CLUSTER", instance="test-db"}
+            # The component's targets are scraped
+            - query: up{cluster="$CLUSTER", job="integrations/db-o11y", instance="test-db"}
+              type: promql
+              expect:
+                value: 1
+                operator: ==
+
+            # Metrics from the exporter embedded in the Database Observability component
+            - query: mysql_up{cluster="$CLUSTER", job="integrations/db-o11y", instance="test-db"}
+              type: promql
+            - query: '{__name__=~"database_observability_.+", cluster="$CLUSTER", instance="test-db"}'
               type: promql
 
-            - query: count_over_time({cluster="$CLUSTER", job="integrations/mysql", instance="test-db"}[1h])
+            # Database Observability logs
+            - query: count_over_time({cluster="$CLUSTER", job="integrations/db-o11y", instance="test-db"}[1h])
               type: logql

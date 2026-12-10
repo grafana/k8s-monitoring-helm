@@ -1,0 +1,18 @@
+{{- if .Values.testing }}
+{{- if .Values.testing.enabled }}
+{{- if .Values.testing.validate }}
+{{ include "feature.databaseObservability.validate" . }}
+{{- end }}
+{{- $config := include "feature.databaseObservability.module" $ }}
+{{- $config = regexReplaceAll `[ \t]+(\r?\n)` $config "\n" }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Chart.Name }}-test-config
+  namespace: {{ include "helper.namespace" . }}
+data:
+  module.alloy: |-
+    {{- $config | trim | nindent 4 }}
+{{- end }}
+{{- end }}

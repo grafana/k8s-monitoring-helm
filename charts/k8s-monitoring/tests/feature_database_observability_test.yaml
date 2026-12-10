@@ -1,0 +1,54 @@
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces
+suite: Feature - Database Observability
+templates:
+  - alloy-config.yaml
+tests:
+  - it: renders SQL Server Database Observability on a collector set to experimental
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      databaseObservability:
+        enabled: true
+        collector: alloy-singleton
+        sqlServer:
+          instances:
+            - name: orders-db
+              connection:
+                host: orders-db.default.svc
+                auth: {username: db-o11y, password: pw}
+      collectors:
+        alloy-singleton:
+          presets: [singleton]
+          alloy: {stabilityLevel: experimental}
+    asserts:
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'database_observability.sql_server "orders_db"'
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'replacement = "integrations/db-o11y"'
+      - matchRegex:
+          path: data["config.alloy"]
+          pattern: 'db_observability "feature" \{\n  metrics_destinations = \[\n    prometheus\.[^\n]+\n  \]\n  logs_destinations'
+
+  - it: fails when the SQL Server component runs at the generally-available stability level
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      databaseObservability:
+        enabled: true
+        collector: alloy-singleton
+        sqlServer:
+          instances:
+            - name: orders-db
+              connection: {host: orders-db.default.svc}
+      collectors:
+        alloy-singleton:
+          presets: [singleton]
+    asserts:
+      - failedTemplate:
+          errorPattern: 'database_observability.sql_server \(experimental\)'

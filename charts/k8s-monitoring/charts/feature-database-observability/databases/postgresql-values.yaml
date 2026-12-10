@@ -1,0 +1,176 @@
+---
+# -- Name for this PostgreSQL instance. Used as the `instance` label and to name the Alloy components.
+# @section -- General Settings
+name: ""
+
+# Settings for the connection to the database. These are independent of any integration for the same database.
+connection:
+  # -- The full connection string (`postgres://` URL). Takes precedence over `host`, `port`, and `auth`.
+  # @section -- Connection
+  dataSourceName: ""
+
+  # -- Raw Alloy config for accessing the connection string. Takes precedence over `dataSourceName`.
+  # @section -- Connection
+  dataSourceNameFrom: ""
+
+  # -- The hostname of the PostgreSQL server.
+  # @section -- Connection
+  host: ""
+
+  # -- The port of the PostgreSQL server.
+  # @section -- Connection
+  port: 5432
+
+  # -- The database to connect to.
+  # @section -- Connection
+  database: postgres
+
+  # -- The SSL mode for the connection (for example `disable`, `require`, `verify-full`).
+  # @section -- Connection
+  sslmode: ""
+
+  auth:
+    # -- The username to use for the connection.
+    # @section -- Connection
+    username: ""
+    # -- The key for storing the username in the secret.
+    # @section -- Connection
+    usernameKey: "username"
+    # -- Raw Alloy config for accessing the username.
+    # @section -- Connection
+    usernameFrom: ""
+
+    # -- The password to use for the connection.
+    # @section -- Connection
+    password: ""
+    # -- The key for storing the password in the secret.
+    # @section -- Connection
+    passwordKey: "password"
+    # -- Raw Alloy config for accessing the password.
+    # @section -- Connection
+    passwordFrom: ""
+
+# Identifies where the database runs. Adds provider labels to the metrics. Set at most one.
+cloudProvider:
+  aws:
+    # -- The ARN of the database.
+    # @section -- Cloud Provider
+    arn: ""
+  azure:
+    # -- The Azure subscription ID.
+    # @section -- Cloud Provider
+    subscriptionId: ""
+    # -- The Azure resource group.
+    # @section -- Cloud Provider
+    resourceGroup: ""
+    # -- The database server name, for example `orders-db` for `orders-db.postgres.database.azure.com`.
+    # @section -- Cloud Provider
+    serverName: ""
+  gcp:
+    # -- The Cloud SQL connection name, in the format `project:region:instance`.
+    # @section -- Cloud Provider
+    connectionName: ""
+
+# -- Collectors to enable on top of the default set.
+# Valid: `explain_plans`, `table_stats`, `index_stats`, `query_details`, `query_samples`, `schema_details`.
+# @section -- Collectors
+enableCollectors: []
+
+# -- Collectors to disable from the default set.
+# @section -- Collectors
+disableCollectors: []
+
+# -- Databases to exclude, on top of the component defaults.
+# @section -- Filtering
+excludeDatabases: []
+# -- Databases to monitor. When empty, all non-excluded databases are monitored.
+# @section -- Filtering
+includeDatabases: []
+# -- Users to exclude, on top of the component defaults.
+# @section -- Filtering
+excludeUsers: []
+# -- Users to monitor. When empty, all non-excluded users are monitored.
+# @section -- Filtering
+includeUsers: []
+
+# -- (bool) Whether to exclude activity from the user Alloy connects as. When unset, the component default (`true`) is used.
+# @section -- Filtering
+excludeCurrentUser: null
+
+# Settings for processing PostgreSQL logs.
+logs:
+  # -- (bool) Emit per-query error telemetry by pairing error and statement log lines.
+  # Requires PostgreSQL logs to be forwarded to the component.
+  # @section -- Collector Settings
+  enableErrorLogsProcessing: null
+
+# Settings for individual collectors. Unset values use the component defaults.
+explainPlans:
+  # -- How frequently to collect explain plans.
+  # @section -- Collector Settings
+  collectInterval: ""
+  # -- (float) The ratio of queries to collect explain plans for.
+  # @section -- Collector Settings
+  perCollectRatio: null
+healthCheck:
+  # -- How frequently to run health checks.
+  # @section -- Collector Settings
+  collectInterval: ""
+queryDetails:
+  # -- How frequently to collect query details.
+  # @section -- Collector Settings
+  collectInterval: ""
+  # -- (int) The maximum number of recent queries to collect details for.
+  # @section -- Collector Settings
+  statementsLimit: null
+querySamples:
+  # -- How frequently to collect query samples.
+  # @section -- Collector Settings
+  collectInterval: ""
+  # -- (bool) Collect unredacted SQL text, which may include parameters.
+  # @section -- Collector Settings
+  disableQueryRedaction: null
+  # -- (bool) Emit telemetry with pre-classified wait event information.
+  # @section -- Collector Settings
+  enablePreClassifiedWaitEvents: null
+schemaDetails:
+  # -- How frequently to collect schema details.
+  # @section -- Collector Settings
+  collectInterval: ""
+
+# Tuning for the postgres_exporter that runs inside the component. Leave unset unless you need to tune it.
+# When nothing here is set, no `prometheus_exporter` block is rendered.
+exporter:
+  # -- Exporter collectors to enable. When empty, the component default (`stat_statements`) is used.
+  # @section -- Embedded Exporter
+  enabledCollectors: []
+  # -- (int) The maximum number of statements reported by the `stat_statements` collector.
+  # @section -- Embedded Exporter
+  statStatementsLimit: null
+  # -- (int) The maximum length of query text reported by the `stat_statements` collector.
+  # @section -- Embedded Exporter
+  statStatementsQueryLength: null
+  # -- (bool) Disable the exporter's default metrics.
+  # @section -- Embedded Exporter
+  disableDefaultMetrics: null
+  # -- (bool) Disable the exporter's settings metrics.
+  # @section -- Embedded Exporter
+  disableSettingsMetrics: null
+  # -- Path to a file of custom queries for the exporter.
+  # @section -- Embedded Exporter
+  customQueriesConfigPath: ""
+
+# Settings for the Kubernetes Secret that stores the credentials.
+secret:
+  # -- (bool) Whether to create a secret to store credentials for this instance.
+  # @section -- Secret
+  create: true
+  # -- If true, skip secret creation and embed the credentials directly into the configuration.
+  # @section -- Secret
+  embed: false
+  # -- The name of the secret to create.
+  # @section -- Secret
+  name: ""
+  # -- The namespace for the secret.
+  # @section -- Secret
+  namespace: ""
