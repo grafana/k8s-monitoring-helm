@@ -40,5 +40,11 @@ spec:
   values:
     auth:
       existingSecret: test-database-mysql
+    primary:
+      # Database Observability needs complete query digests. These are startup-only variables.
+      extraFlags: >-
+        --performance-schema-max-digest-length=4096
+        --max-digest-length=4096
+        --performance-schema-max-sql-text-length=4096
     image:
       repository: bitnamilegacy/mysql
