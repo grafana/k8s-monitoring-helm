@@ -1038,14 +1038,17 @@ data:
     } // pyroscope.relabel "k8s_metadata_in_profiles_pyroscope"
     pyroscope.enrich "k8s_metadata_ns_profiles_pyroscope" {
       targets = discovery.relabel.k8s_metadata_pods.output
-      target_match_label = "__meta_kubernetes_namespace"
-      profiles_match_label = "namespace"
+      target_to_profile_match = {
+        "__meta_kubernetes_namespace" = "namespace",
+      }
       labels_to_copy = ["team","cost_center"]
       forward_to = [pyroscope.enrich.k8s_metadata_pod_profiles_pyroscope.receiver]
     } // pyroscope.enrich "k8s_metadata_ns_profiles_pyroscope"
     pyroscope.enrich "k8s_metadata_pod_profiles_pyroscope" {
       targets = discovery.relabel.k8s_metadata_pods.output
-      target_match_label = "__meta_kubernetes_namespace_pod"
+      target_to_profile_match = {
+        "__meta_kubernetes_namespace_pod" = "__meta_kubernetes_namespace_pod",
+      }
       labels_to_copy = ["color","owner"]
       forward_to = [pyroscope.relabel.k8s_metadata_cleanup_profiles_pyroscope.receiver]
     } // pyroscope.enrich "k8s_metadata_pod_profiles_pyroscope"

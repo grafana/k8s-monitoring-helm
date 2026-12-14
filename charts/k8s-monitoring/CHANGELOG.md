@@ -8,6 +8,7 @@
 *   Update Alloy Operator to 0.10.0 and Windows Exporter to 0.14.1 (@TylerHelmuth)
 *   Update the kubectl image used by the Alloy removal hooks to v1.34.13 (@TylerHelmuth)
 *   Update Alloy Operator to 0.11.0, Beyla to 1.16.22, kube-state-metrics to 9.2.0, and OpenCost to 2.5.36 (@petewall)
+*   Update the experimental profiles enrichment in the `kubernetesEnrichment` and `ec2Enrichment` data processors to use the `target_to_profile_match` argument of `pyroscope.enrich`, required by Alloy v1.23.0. (@petewall)
 
 ## 4.6.2
 
