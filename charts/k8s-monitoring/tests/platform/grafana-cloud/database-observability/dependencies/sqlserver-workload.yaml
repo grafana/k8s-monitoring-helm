@@ -28,6 +28,7 @@ spec:
             sleep 5
           done
           /opt/mssql-tools/bin/sqlcmd -S sqlserver.sqlserver.svc -U sa -Q "IF DB_ID('integration') IS NULL CREATE DATABASE integration;"
+          /opt/mssql-tools/bin/sqlcmd -S sqlserver.sqlserver.svc -U sa -Q "ALTER DATABASE integration SET QUERY_STORE = ON (OPERATION_MODE = READ_WRITE, INTERVAL_LENGTH_MINUTES = 1, DATA_FLUSH_INTERVAL_SECONDS = 60);"
           /opt/mssql-tools/bin/sqlcmd -S sqlserver.sqlserver.svc -U sa -d integration -Q "IF OBJECT_ID('events') IS NULL CREATE TABLE events (id INT IDENTITY PRIMARY KEY, created_at DATETIME2 DEFAULT SYSUTCDATETIME(), message NVARCHAR(100));"
           while true; do
             /opt/mssql-tools/bin/sqlcmd -S sqlserver.sqlserver.svc -U sa -d integration -Q "INSERT INTO events (message) VALUES (CONVERT(NVARCHAR(100), NEWID())); SELECT COUNT(*) AS records FROM events; RAISERROR('workload heartbeat', 10, 1) WITH LOG;"
