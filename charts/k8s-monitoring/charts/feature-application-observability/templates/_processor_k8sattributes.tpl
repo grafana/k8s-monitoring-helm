@@ -14,6 +14,9 @@
 {{- define "feature.applicationObservability.processor.k8sattributes.alloy" }}
 otelcol.processor.k8sattributes "{{ .name | default "default" }}" {
   passthrough = {{ .Values.processors.k8sattributes.passthrough }}
+  {{- if .Values.processors.k8sattributes.podDeleteGracePeriod }}
+  pod_delete_grace_period = {{ .Values.processors.k8sattributes.podDeleteGracePeriod | quote }}
+  {{- end }}
   {{- if eq (include "feature.applicationObservability.processor.k8sattributes.hasFilter" . | trim) "true" }}
   filter {
     {{- if .Values.processors.k8sattributes.filters.byNode }}
