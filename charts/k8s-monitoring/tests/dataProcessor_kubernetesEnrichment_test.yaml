@@ -235,7 +235,7 @@ tests:
           pattern: 'pyroscope\.relabel "k8s_enrich_in_profiles_pyroscope"'
       - matchRegex:
           path: data["config.alloy"]
-          pattern: 'pyroscope\.enrich "k8s_enrich_ns_profiles_pyroscope" \{\s*targets = discovery\.relabel\.k8s_enrich_pods\.output\s*target_match_label = "__meta_kubernetes_namespace"\s*profiles_match_label = "namespace"\s*labels_to_copy = \["team"\]\s*forward_to = \[pyroscope\.relabel\.k8s_enrich_out_profiles_pyroscope\.receiver\]'
+          pattern: 'pyroscope\.enrich "k8s_enrich_ns_profiles_pyroscope" \{\s*targets = discovery\.relabel\.k8s_enrich_pods\.output\s*target_to_profile_match = \{\s*"__meta_kubernetes_namespace" = "namespace",\s*\}\s*labels_to_copy = \["team"\]\s*forward_to = \[pyroscope\.relabel\.k8s_enrich_out_profiles_pyroscope\.receiver\]'
 
   - it: enriches OTLP telemetry via otelcol.processor.k8sattributes at default stability
     template: alloy-config.yaml
