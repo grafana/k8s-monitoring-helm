@@ -44,11 +44,10 @@ jobs:
     steps:
       - name: Fetch GCP Credentials from Vault
         id: get-gcp-service-account-token
-        uses: grafana/shared-workflows/actions/get-vault-secrets@a37de51f3d713a30a9e4b21bcdfbd38170020593  # v1.3.0
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0  # get-vault-secrets/v2.2.1
         env:
           VAULT_REPO_SECRET_NAME: gcp
         with:
-          export_env: false
           repo_secrets: GCP_SERVICE_ACCOUNT_TOKEN=${{ env.VAULT_REPO_SECRET_NAME }}:service-account-token
 
       - name: Configure GCP Credentials
@@ -98,11 +97,10 @@ jobs:
 
       - name: Fetch AWS Credentials from Vault
         id: get-aws-credentials
-        uses: grafana/shared-workflows/actions/get-vault-secrets@a37de51f3d713a30a9e4b21bcdfbd38170020593  # v1.3.0
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0  # get-vault-secrets/v2.2.1
         env:
           VAULT_REPO_SECRET_NAME: aws
         with:
-          export_env: false
           repo_secrets: |
             AWS_ACCESS_KEY_ID=${{ env.VAULT_REPO_SECRET_NAME }}:access-key-id
             AWS_SECRET_ACCESS_KEY=${{ env.VAULT_REPO_SECRET_NAME }}:secret-access-key
@@ -141,11 +139,10 @@ jobs:
     steps:
       - name: Fetch Azure Credentials from Vault
         id: get-azure-credentials
-        uses: grafana/shared-workflows/actions/get-vault-secrets@a37de51f3d713a30a9e4b21bcdfbd38170020593  # v1.3.0
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0  # get-vault-secrets/v2.2.1
         env:
           VAULT_REPO_SECRET_NAME: azure
         with:
-          export_env: false
           repo_secrets: |
             AZURE_CLIENT_ID=${{ env.VAULT_REPO_SECRET_NAME }}:client-id
             AZURE_CLIENT_SECRET=${{ env.VAULT_REPO_SECRET_NAME }}:client-secret
