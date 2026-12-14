@@ -7,6 +7,7 @@
 *   Fail with guidance when `remoteConfig.name` is longer than 64 characters, the Fleet Management limit. `nameFrom` is evaluated at runtime and is not checked. (@petewall)
 *   Update Alloy Operator to 0.10.0 and Windows Exporter to 0.14.1 (@TylerHelmuth)
 *   Update the kubectl image used by the Alloy removal hooks to v1.34.13 (@TylerHelmuth)
+*   Update Alloy Operator to 0.11.0, Beyla to 1.16.22, kube-state-metrics to 9.2.0, and OpenCost to 2.5.36 (@petewall)
 
 ## 4.6.2
 
