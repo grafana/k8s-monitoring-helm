@@ -14,6 +14,12 @@ loki.process "pod_logs" {
 {{- if .Values.cri.maxPartialLines }}
       max_partial_lines = {{ .Values.cri.maxPartialLines }}
 {{- end }}
+{{- if .Values.cri.maxPartialLineSize }}
+      max_partial_line_size = {{ .Values.cri.maxPartialLineSize }}
+{{- end }}
+{{- if .Values.cri.maxPartialLineSizeTruncate }}
+      max_partial_line_size_truncate = true
+{{- end }}
     }
 
     // Set the extract flags and stream values as labels

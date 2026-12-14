@@ -32,6 +32,24 @@ includePodMetadataLabels: true
 # @section -- Log Processing
 onlyGatherNewLogLines: false
 
+# CRI stage processing settings.
+# ([docs](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.process/#stagecri))
+# @section -- Log Processing
+cri:
+  # -- Maximum number of partial lines to hold in memory before forcing a merge.
+  # Increase this value if logs are being lost due to partial line limits.
+  # @section -- Log Processing
+  maxPartialLines: 100
+
+  # -- Maximum size, in bytes, of a re-joined partial line. Only applied when `maxPartialLineSizeTruncate` is `true`.
+  # Bounds the memory used when re-joining very long log lines that the container runtime split into partial lines.
+  # @section -- Log Processing
+  maxPartialLineSize: 0
+
+  # -- Truncate re-joined partial lines that are longer than `maxPartialLineSize`.
+  # @section -- Log Processing
+  maxPartialLineSizeTruncate: false
+
 # -- Log labels to set with static values.
 # @section -- Log Processing
 staticLabels: {}
