@@ -42,16 +42,6 @@ Be sure perform actual integration testing in a live environment in the main [k8
 
 ## Values
 
-### Discovery Settings
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| excludeNamespaces | list | `[]` | Do not look for PodLogs objects in these namespaces. |
-| includePodMetadataLabels | bool | `true` | Preserve discovered pod metadata labels for use by downstream components. Required for setting these standard labels: `namespace`, `node`, `pod`, `container`. |
-| labelSelectors | object | `{}` | Filter the list of PodLogs objects by labels. Example: `labelSelectors: { 'app': 'myapp' }` will only discover pods and services with the label `app=myapp`. Example: `labelSelectors: { 'app': ['myapp', 'myotherapp'] }` will only discover pods and services with the label `app=myapp` or `app=myotherapp`. |
-| namespaces | list | `[]` | Which namespaces to look for PodLogs objects (`[]` means all namespaces). |
-| nodeFilter | bool | `false` | Only choose the pods on the same pod as the Alloy instance. Requires the Alloy instance to use DaemonSet and will Automatically set the environment variable NODE_NAME to the Alloy Pod's current cluster node. |
-
 ### Log Processing
 
 | Key | Type | Default | Description |
@@ -64,6 +54,16 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | onlyGatherNewLogLines | bool | `false` | Only gather new log lines since this was deployed. Do not gather historical log lines. |
 | staticLabels | object | `{}` | Log labels to set with static values. |
 | staticLabelsFrom | object | `{}` | Log labels to set with static values, not quoted so it can reference config components. |
+
+### Discovery Settings
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| excludeNamespaces | list | `[]` | Do not look for PodLogs objects in these namespaces. |
+| includePodMetadataLabels | bool | `true` | Preserve discovered pod metadata labels for use by downstream components. Required for setting these standard labels: `namespace`, `node`, `pod`, `container`. |
+| labelSelectors | object | `{}` | Filter the list of PodLogs objects by labels. Example: `labelSelectors: { 'app': 'myapp' }` will only discover pods and services with the label `app=myapp`. Example: `labelSelectors: { 'app': ['myapp', 'myotherapp'] }` will only discover pods and services with the label `app=myapp` or `app=myotherapp`. |
+| namespaces | list | `[]` | Which namespaces to look for PodLogs objects (`[]` means all namespaces). |
+| nodeFilter | bool | `false` | Only choose the pods on the same pod as the Alloy instance. Requires the Alloy instance to use DaemonSet and will Automatically set the environment variable NODE_NAME to the Alloy Pod's current cluster node. |
 
 ### Global Settings
 
