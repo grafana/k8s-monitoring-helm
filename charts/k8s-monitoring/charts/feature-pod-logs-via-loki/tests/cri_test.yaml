@@ -1,0 +1,34 @@
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces
+suite: Feature - Pod Logs via Loki - CRI Stage
+templates:
+  - test/configmap.yaml
+tests:
+  - it: should bound the size of re-joined partial lines
+    set:
+      testing: {enabled: true}
+      cri:
+        maxPartialLines: 50
+        maxPartialLineSize: 131072
+        maxPartialLineSizeTruncate: true
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'max_partial_lines = 50'
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'max_partial_line_size = 131072'
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'max_partial_line_size_truncate = true'
+      - matchSnapshot:
+          path: data["module.alloy"]
+
+  - it: should not render the size options by default
+    set:
+      testing: {enabled: true}
+    asserts:
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: 'max_partial_line_size'

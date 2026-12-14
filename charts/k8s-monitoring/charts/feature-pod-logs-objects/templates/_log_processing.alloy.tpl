@@ -28,7 +28,17 @@ loki.process "pod_logs_objects" {
   stage.match {
     selector = "{tmp_container_runtime=~\"containerd|cri-o\"}"
     // the cri processing stage extracts the following k/v pairs: log, stream, time, flags
-    stage.cri {}
+    stage.cri {
+{{- if .Values.cri.maxPartialLines }}
+      max_partial_lines = {{ .Values.cri.maxPartialLines }}
+{{- end }}
+{{- if .Values.cri.maxPartialLineSize }}
+      max_partial_line_size = {{ .Values.cri.maxPartialLineSize }}
+{{- end }}
+{{- if .Values.cri.maxPartialLineSizeTruncate }}
+      max_partial_line_size_truncate = true
+{{- end }}
+    }
 
     // Set the extract flags and stream values as labels
     stage.labels {

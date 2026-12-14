@@ -62,6 +62,8 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | annotations | object | `{"job":"k8s.grafana.com/logs.job"}` | Log labels to set with values copied from the Kubernetes Pod annotations. Format: `<log_label>: <kubernetes_annotation>`. |
+| cri.maxPartialLineSize | int | `0` | Maximum size, in bytes, of a re-joined partial line. Only applied when `maxPartialLineSizeTruncate` is `true`. Bounds the memory used when re-joining very long log lines that the container runtime split into partial lines. |
+| cri.maxPartialLineSizeTruncate | bool | `false` | Truncate re-joined partial lines that are longer than `maxPartialLineSize`. |
 | cri.maxPartialLines | int | `100` | Maximum number of partial lines to hold in memory before forcing a merge. Increase this value if logs are being lost due to partial line limits. |
 | defaultLogFormat | string | `"cri"` | Default parsing format if it cannot be determined from container UID. Options are `null`, `cri`, or `docker`. |
 | extraLogProcessingStages | string | `""` | Stage blocks to be added to the loki.process component for pod logs. ([docs](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.process/#blocks)) This value is templated so that you can refer to other values from this file. |

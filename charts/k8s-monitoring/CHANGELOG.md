@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+*   Add `cri.maxPartialLineSize` and `cri.maxPartialLineSizeTruncate` to the Pod Logs via Loki, Pod Logs via Kubernetes API, and PodLogs Objects features to bound the memory used when re-joining very long CRI partial log lines. PodLogs Objects also gains `cri.maxPartialLines`. (#3206) (@jpemic)
 *   Treat `loki.secretfilter` as generally available, as Alloy does since v1.20, so secret filtering in the Pod logs features no longer requires the collector's `stabilityLevel: experimental`. (#3250) (@khaykingleb)
 *   Document how to assign Auto-Instrumentation to a collector when upgrading from v3 with multiple enabled collectors. (#3063) (@skl)
 *   Fail with guidance when `remoteConfig.name` is longer than 64 characters, the Fleet Management limit. `nameFrom` is evaluated at runtime and is not checked. (@petewall)
