@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 4.6.4
+
 *   Add `cri.maxPartialLineSize` and `cri.maxPartialLineSizeTruncate` to the Pod Logs via Loki, Pod Logs via Kubernetes API, and PodLogs Objects features to bound the memory used when re-joining very long CRI partial log lines. PodLogs Objects also gains `cri.maxPartialLines`. (#3206) (@jpemic)
 *   Update Alloy Operator to 0.11.0, Beyla to 1.16.22, kube-state-metrics to 9.2.0, and OpenCost to 2.5.36 (@petewall)
 *   Update the experimental profiles enrichment in the `kubernetesEnrichment` and `ec2Enrichment` data processors to use the `target_to_profile_match` argument of `pyroscope.enrich`, required by Alloy v1.23.0. (@petewall)
