@@ -8,8 +8,8 @@
 - istio
 - loki
 - mimir
-- sqlserver
 - mysql
 - postgresql
+- sqlserver
 - tempo
 {{- end -}}

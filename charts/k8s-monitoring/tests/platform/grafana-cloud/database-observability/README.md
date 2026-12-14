@@ -57,6 +57,10 @@ integrations:
               passwordKey: mysql-root-password
         databaseObservability:
           enabled: true
+          allowUpdatePerformanceSchemaSettings: true
+          collectors:
+            querySamples:
+              autoEnableSetupConsumers: true
         secret:
           create: false
           name: test-mysql-db
@@ -98,7 +102,7 @@ integrations:
       - name: test-sqlserver-db
         exporter:
           dataSource:
-            host: mssql.mssql.svc
+            host: sqlserver.sqlserver.svc
             auth:
               usernameKey: username
               passwordKey: password
@@ -107,12 +111,12 @@ integrations:
               trustServerCertificate: "true"
         secret:
           create: false
-          name: mssql-credentials
-          namespace: mssql
+          name: sqlserver-credentials
+          namespace: sqlserver
         logs:
           enabled: true
           labelSelectors:
-            app.kubernetes.io/name: mssql
+            app.kubernetes.io/name: sqlserver
 
 databaseObservability:
   enabled: true
@@ -121,7 +125,8 @@ databaseObservability:
     instances:
       - name: test-sqlserver-db
         connection:
-          host: mssql.mssql.svc
+          host: sqlserver.sqlserver.svc
+          database: integration
           auth:
             usernameKey: username
             passwordKey: password
@@ -130,8 +135,8 @@ databaseObservability:
             trustServerCertificate: "true"
         secret:
           create: false
-          name: mssql-credentials
-          namespace: mssql
+          name: sqlserver-credentials
+          namespace: sqlserver
 
 podLogsViaLoki:
   enabled: true

@@ -131,28 +131,6 @@ declare "pod_logs_via_loki" {
       target_label = "__path__"
     }
     rule {
-      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
-      separator = ";"
-      regex = "(?:sqlserver)"
-      target_label = "integration"
-      replacement = "sqlserver"
-    }
-    rule {
-      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
-      separator = ";"
-      regex = "(?:sqlserver)"
-      target_label = "job"
-      replacement = "integration/sqlserver"
-    }
-    rule {
-      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
-      separator = ";"
-      regex = "(?:sqlserver)"
-      target_label = "instance"
-      replacement = "test-sqlserver-db"
-    }
-
-    rule {
       source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_instance"]
       separator = ";"
       regex = "(?:test-mysql-db)"
@@ -180,6 +158,28 @@ declare "pod_logs_via_loki" {
       regex = "(?:test-pg-db)"
       target_label = "instance"
       replacement = "test-pg-db"
+    }
+
+    rule {
+      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+      separator = ";"
+      regex = "(?:sqlserver)"
+      target_label = "integration"
+      replacement = "sqlserver"
+    }
+    rule {
+      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+      separator = ";"
+      regex = "(?:sqlserver)"
+      target_label = "job"
+      replacement = "integration/sqlserver"
+    }
+    rule {
+      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+      separator = ";"
+      regex = "(?:sqlserver)"
+      target_label = "instance"
+      replacement = "test-sqlserver-db"
     }
   } // discovery.relabel "filtered_pods"
 
@@ -239,15 +239,6 @@ declare "pod_logs_via_loki" {
         "service_instance_id" = "service_instance_id",
       }
     }
-    // Integration: SQL Server
-    stage.match {
-      selector = "{integration=\"sqlserver\"}"
-
-      stage.label_drop {
-        values = ["integration"]
-      }
-    }
-
     // Integration: MySQL
     stage.match {
       selector = "{integration=\"mysql\"}"
@@ -289,6 +280,15 @@ declare "pod_logs_via_loki" {
           job = "integrations/postgresql",
         }
       }
+
+      stage.label_drop {
+        values = ["integration"]
+      }
+    }
+
+    // Integration: SQL Server
+    stage.match {
+      selector = "{integration=\"sqlserver\"}"
 
       stage.label_drop {
         values = ["integration"]
