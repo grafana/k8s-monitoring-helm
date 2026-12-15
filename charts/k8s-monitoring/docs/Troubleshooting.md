@@ -139,7 +139,7 @@ every endpoint in the `kubernetes` Service's EndpointSlice, which is one per EKS
 them is intentional: each API server instance serves the API from its own control plane components, so the endpoints do
 not all return the same list of metrics. For example, only the instance running the active scheduler returns
 `kube_pod_resource_request` and `kube_pod_resource_limit`. Scraping through the load-balanced `kubernetes` Service, or
-just one endpoint, can leave metrics missing.
+only one endpoint, can leave metrics missing.
 
 Each endpoint is scraped on two paths: `.../ksh/container/metrics` (the `scheduler_*` metrics) and
 `.../ksh/container/resourcemetrics` (the resource metrics, which AWS serves from their own endpoint). Prometheus drops
