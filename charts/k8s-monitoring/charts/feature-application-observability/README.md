@@ -194,6 +194,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | processors.k8sattributes.otelAnnotations | bool | `false` | Whether to automatically set the recommended OpenTelemetry [resource attributes](https://opentelemetry.io/docs/specs/semconv/non-normative/k8s-attributes/). This translates pod annotations like `resource.opentelemetry.io/service.name` into resource attributes. Automatically enabled when `alignServiceNameWithOTelSemConv` is true. |
 | processors.k8sattributes.passthrough | bool | `false` | Pass through signals as-is, only adding a `k8s.pod.ip` resource attribute. |
 | processors.k8sattributes.podAssociation | list | `[{"from":"resource_attribute","name":"k8s.pod.ip"},{"from":"resource_attribute","name":"k8s.pod.uid"},{"from":"connection"}]` | Defines the rules on how to associate logs/traces/metrics to Pods. |
+| processors.k8sattributes.podDeleteGracePeriod | string | `120s` | How long to keep a deleted pod's metadata in the processor's cache, for example `5s`. Lowering this reduces stale pod attribution on clusters that reuse pod IPs quickly. |
 
 ### Processors: Memory Limiter
 
