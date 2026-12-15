@@ -134,14 +134,16 @@ Keep the rest of your intended `telemetryServices.*` overrides in the same deplo
 
 ## Duplicate `up` and `scrape_*` series for the Kube Scheduler on EKS (`eks-proxy`)
 
-When `clusterMetrics.kubeScheduler.discoveryMode` is `eks-proxy`, each EKS API server instance is scraped on two paths of
-the EKS Control Plane Metrics API: `.../ksh/container/metrics` (the `scheduler_*` metrics) and
-`.../ksh/container/resourcemetrics` (`kube_pod_resource_request` and `kube_pod_resource_limit`). Both paths are scraped
-because they do not return the same list of metrics: AWS serves the resource metrics from their own endpoint, so scraping
-only `.../ksh/container/metrics` leaves `kube_pod_resource_request` and `kube_pod_resource_limit` out. Likewise, each API
-server instance serves the API from its own control plane components, so the instances do not return the same list either.
-For that reason, every API server instance is scraped individually. Prometheus drops `__metrics_path__` from the final
-labels, so both scrapes of one API server get the same `job` and `instance` labels.
+When `clusterMetrics.kubeScheduler.discoveryMode` is `eks-proxy`, the chart scrapes the EKS Control Plane Metrics API on
+every endpoint in the `kubernetes` Service's EndpointSlice, which is one per EKS API server instance. Scraping all of
+them is intentional: each API server instance serves the API from its own control plane components, so the endpoints do
+not all return the same list of metrics. For example, only the instance running the active scheduler returns
+`kube_pod_resource_request` and `kube_pod_resource_limit`. Scraping through the load-balanced `kubernetes` Service, or
+just one endpoint, can leave metrics missing.
+
+Each endpoint is scraped on two paths: `.../ksh/container/metrics` (the `scheduler_*` metrics) and
+`.../ksh/container/resourcemetrics` (the resource metrics, which AWS serves from their own endpoint). Prometheus drops
+`__metrics_path__` from the final labels, so both scrapes of one API server get the same `job` and `instance` labels.
 
 ### Symptoms
 
