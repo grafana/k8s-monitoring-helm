@@ -3,14 +3,45 @@
 {{- $metricAllowList := .Values.kubeControllerManager.metricsTuning.includeMetrics }}
 {{- $metricDenyList := .Values.kubeControllerManager.metricsTuning.excludeMetrics }}
 {{- if eq .Values.kubeControllerManager.discoveryMode "eks-proxy" }}
+{{- if .Values.global.kubernetesAPIService }}
 
 discovery.relabel "kube_controller_manager" {
   // On Amazon EKS the control plane is managed by AWS and the Kube Controller Manager has no discoverable Pod, so
   // its metrics are scraped from the EKS Control Plane Metrics API served on the Kubernetes API server.
   targets = [{
-    __address__      = {{ .Values.global.kubernetesAPIService | default "kubernetes.default.svc.cluster.local:443" | quote }},
+    __address__      = {{ .Values.global.kubernetesAPIService | quote }},
     __metrics_path__ = "/apis/metrics.eks.amazonaws.com/v1/kcm/container/metrics",
   }]
+{{- else }}
+
+// The EKS control plane runs several API server instances, and each serves the Control Plane Metrics API from its
+// own kube-controller-manager. Only the instance running the active (leader) controller manager returns the full set
+// of metrics, so every API server is scraped individually instead of through the load-balanced `kubernetes` Service.
+discovery.kubernetes "kube_controller_manager_api_servers" {
+  role = "endpointslice"
+
+  selectors {
+    role = "endpointslice"
+    label = "kubernetes.io/service-name=kubernetes"
+  }
+
+  namespaces {
+    names = ["default"]
+  }
+} // discovery.kubernetes "kube_controller_manager_api_servers"
+
+discovery.relabel "kube_controller_manager" {
+  targets = discovery.kubernetes.kube_controller_manager_api_servers.targets
+  rule {
+    source_labels = ["__meta_kubernetes_endpointslice_port_name"]
+    regex = "https"
+    action = "keep"
+  }
+  rule {
+    target_label = "__metrics_path__"
+    replacement  = "/apis/metrics.eks.amazonaws.com/v1/kcm/container/metrics"
+  }
+{{- end }}
 {{- if .Values.kubeControllerManager.extraDiscoveryRules }}
 {{ .Values.kubeControllerManager.extraDiscoveryRules | indent 2 }}
 {{- end }}
