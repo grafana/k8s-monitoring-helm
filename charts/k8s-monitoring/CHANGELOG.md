@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-*   Cluster Metrics: when `kubeScheduler.discoveryMode` or `kubeControllerManager.discoveryMode` is `eks-proxy`, scrape every EKS API server instance individually (discovered from the `kubernetes` Service EndpointSlice) instead of through the load-balanced `kubernetes` Service. Each instance serves the Control Plane Metrics API from its own control plane components, and only the instance running the active scheduler returns the resource metrics (`kube_pod_resource_request` and `kube_pod_resource_limit`), so these were intermittently missing. The `instance` label on these series is now the API server address. Setting `global.kubernetesAPIService` keeps the previous single-address behavior. (#3286) (@petewall)
+*   Cluster Metrics: in `eks-proxy` mode, scrape each EKS API server instance individually, so `kube_pod_resource_request` and `kube_pod_resource_limit` are no longer intermittently missing. The `instance` label on these series is now the API server address. (#3286) (@petewall)
 
 ## 4.6.4
 
