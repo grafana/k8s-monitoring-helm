@@ -3,17 +3,65 @@
 {{- $metricAllowList := .Values.kubeScheduler.metricsTuning.includeMetrics }}
 {{- $metricDenyList := .Values.kubeScheduler.metricsTuning.excludeMetrics }}
 {{- if eq .Values.kubeScheduler.discoveryMode "eks-proxy" }}
+{{- if .Values.global.kubernetesAPIService }}
 
 discovery.relabel "kube_scheduler" {
   // On Amazon EKS the control plane is managed by AWS and the Kube Scheduler has no discoverable Pod, so
   // its metrics are scraped from the EKS Control Plane Metrics API served on the Kubernetes API server.
   targets = [{
-    __address__      = {{ .Values.global.kubernetesAPIService | default "kubernetes.default.svc.cluster.local:443" | quote }},
+    __address__      = {{ .Values.global.kubernetesAPIService | quote }},
     __metrics_path__ = "/apis/metrics.eks.amazonaws.com/v1/ksh/container/metrics",
   }, {
-    __address__      = {{ .Values.global.kubernetesAPIService | default "kubernetes.default.svc.cluster.local:443" | quote }},
+    __address__      = {{ .Values.global.kubernetesAPIService | quote }},
     __metrics_path__ = "/apis/metrics.eks.amazonaws.com/v1/ksh/container/resourcemetrics",
   }]
+{{- else }}
+
+// The EKS control plane runs several API server instances, and each serves the Control Plane Metrics API from its
+// own kube-scheduler. Only the instance running the active (leader) scheduler returns the resource metrics, so every
+// API server is scraped individually instead of through the load-balanced `kubernetes` Service.
+discovery.kubernetes "kube_scheduler_api_servers" {
+  role = "endpointslice"
+
+  selectors {
+    role = "endpointslice"
+    label = "kubernetes.io/service-name=kubernetes"
+  }
+
+  namespaces {
+    names = ["default"]
+  }
+} // discovery.kubernetes "kube_scheduler_api_servers"
+
+discovery.relabel "kube_scheduler_metrics" {
+  targets = discovery.kubernetes.kube_scheduler_api_servers.targets
+  rule {
+    source_labels = ["__meta_kubernetes_endpointslice_port_name"]
+    regex = "https"
+    action = "keep"
+  }
+  rule {
+    target_label = "__metrics_path__"
+    replacement  = "/apis/metrics.eks.amazonaws.com/v1/ksh/container/metrics"
+  }
+} // discovery.relabel "kube_scheduler_metrics"
+
+discovery.relabel "kube_scheduler_resourcemetrics" {
+  targets = discovery.kubernetes.kube_scheduler_api_servers.targets
+  rule {
+    source_labels = ["__meta_kubernetes_endpointslice_port_name"]
+    regex = "https"
+    action = "keep"
+  }
+  rule {
+    target_label = "__metrics_path__"
+    replacement  = "/apis/metrics.eks.amazonaws.com/v1/ksh/container/resourcemetrics"
+  }
+} // discovery.relabel "kube_scheduler_resourcemetrics"
+
+discovery.relabel "kube_scheduler" {
+  targets = array.concat(discovery.relabel.kube_scheduler_metrics.output, discovery.relabel.kube_scheduler_resourcemetrics.output)
+{{- end }}
 {{- if .Values.kubeScheduler.extraDiscoveryRules }}
 {{ .Values.kubeScheduler.extraDiscoveryRules | indent 2 }}
 {{- end }}

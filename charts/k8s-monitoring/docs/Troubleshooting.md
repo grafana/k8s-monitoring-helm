@@ -131,3 +131,50 @@ Keep the rest of your intended `telemetryServices.*` overrides in the same deplo
 *   [grafana/k8s-monitoring-helm#3200](https://github.com/grafana/k8s-monitoring-helm/issues/3200)
 *   [helm/helm#32132](https://github.com/helm/helm/issues/32132)
 *   [helm/helm#32565](https://github.com/helm/helm/issues/32565)
+
+## Duplicate `up` and `scrape_*` series for the Kube Scheduler on EKS (`eks-proxy`)
+
+When `clusterMetrics.kubeScheduler.discoveryMode` is `eks-proxy`, the chart scrapes the EKS Control Plane Metrics API on
+every endpoint in the `kubernetes` Service's EndpointSlice, which is one per EKS API server instance. Scraping all of
+them is intentional: each API server instance serves the API from its own control plane components, so the endpoints do
+not all return the same list of metrics. For example, only the instance running the active scheduler returns
+`kube_pod_resource_request` and `kube_pod_resource_limit`. Scraping through the load-balanced `kubernetes` Service, or
+only one endpoint, can leave metrics missing.
+
+Each endpoint is scraped on two paths: `.../ksh/container/metrics` (the `scheduler_*` metrics) and
+`.../ksh/container/resourcemetrics` (the resource metrics, which AWS serves from their own endpoint). Prometheus drops
+`__metrics_path__` from the final labels, so both scrapes of one API server get the same `job` and `instance` labels.
+
+### Symptoms
+
+*   The series Prometheus generates for each scrape, such as `up`, `scrape_samples_scraped`, and
+    `scrape_duration_seconds`, receive two samples per scrape interval for `job="kube-scheduler"`, one from each path.
+    For example, `count_over_time(scrape_samples_scraped{job="kube-scheduler"}[1m])` returns 2 instead of 1.
+*   A failing scrape of one path can be hidden by the other path succeeding, because both write to the same `up` series.
+*   Queries that assume one sample per scrape interval, such as a data points per minute (DPM) check, are above 1.
+
+The `scheduler_*`, `kube_pod_resource_request`, and `kube_pod_resource_limit` metrics themselves are not affected, because
+each path returns different metric names.
+
+### Workaround
+
+Add a label that is different for each path with `extraDiscoveryRules`:
+
+```yaml
+clusterMetrics:
+  kubeScheduler:
+    discoveryMode: eks-proxy
+    extraDiscoveryRules: |-
+      rule {
+        source_labels = ["__metrics_path__"]
+        target_label  = "metrics_path"
+      }
+```
+
+This adds a `metrics_path` label to every Kube Scheduler series, including the existing `scheduler_*` metrics, so update
+any alerts or dashboards that match on the exact label set.
+
+### References
+
+*   [grafana/k8s-monitoring-helm#3272](https://github.com/grafana/k8s-monitoring-helm/issues/3272)
+*   [grafana/k8s-monitoring-helm#3286](https://github.com/grafana/k8s-monitoring-helm/issues/3286)

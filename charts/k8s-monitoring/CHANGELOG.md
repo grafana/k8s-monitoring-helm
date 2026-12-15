@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+*   Cluster Metrics: in `eks-proxy` mode, scrape each EKS API server instance individually, so `kube_pod_resource_request` and `kube_pod_resource_limit` are no longer intermittently missing. The `instance` label on these series is now the API server address. (#3286) (@petewall)
+
 ## 4.6.4
 
 *   Add `cri.maxPartialLineSize` and `cri.maxPartialLineSizeTruncate` to the Pod Logs via Loki, Pod Logs via Kubernetes API, and PodLogs Objects features to bound the memory used when re-joining very long CRI partial log lines. PodLogs Objects also gains `cri.maxPartialLines`. (#3206) (@jpemic)

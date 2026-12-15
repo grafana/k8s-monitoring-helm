@@ -68,3 +68,61 @@ tests:
           pattern: '/apis/metrics\.eks\.amazonaws\.com/v1/kcm/container/metrics'
       - matchSnapshot:
           path: data["module.alloy"]
+
+  - it: should scrape every EKS API server instance individually when discoveryMode is eks-proxy
+    set:
+      testing: {enabled: true}
+      kubeScheduler:
+        enabled: true
+        discoveryMode: eks-proxy
+      kubeControllerManager:
+        enabled: true
+        discoveryMode: eks-proxy
+      kube-state-metrics:
+        enabled: false
+    asserts:
+      - isKind:
+          of: ConfigMap
+      # Each API server instance is discovered from the `kubernetes` Service EndpointSlice, since only the instance
+      # running the active scheduler / controller manager returns the full set of metrics.
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'discovery\.kubernetes "kube_scheduler_api_servers"'
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'discovery\.kubernetes "kube_controller_manager_api_servers"'
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'array\.concat\(discovery\.relabel\.kube_scheduler_metrics\.output, discovery\.relabel\.kube_scheduler_resourcemetrics\.output\)'
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: 'kubernetes\.default\.svc\.cluster\.local:443",\n\s+__metrics_path__ = "/apis/metrics\.eks'
+
+  - it: should use the configured Kubernetes API service for the EKS Control Plane Metrics API when set
+    set:
+      testing: {enabled: true}
+      global:
+        kubernetesAPIService: my-apiserver.example.com:6443
+      kubeScheduler:
+        enabled: true
+        discoveryMode: eks-proxy
+      kubeControllerManager:
+        enabled: true
+        discoveryMode: eks-proxy
+      kube-state-metrics:
+        enabled: false
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: '__address__      = "my-apiserver\.example\.com:6443",\n\s+__metrics_path__ = "/apis/metrics\.eks\.amazonaws\.com/v1/ksh/container/resourcemetrics"'
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: '__address__      = "my-apiserver\.example\.com:6443",\n\s+__metrics_path__ = "/apis/metrics\.eks\.amazonaws\.com/v1/kcm/container/metrics"'
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: 'kube_scheduler_api_servers'
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: 'kube_controller_manager_api_servers'
