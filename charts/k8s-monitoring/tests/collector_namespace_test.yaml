@@ -304,3 +304,35 @@ tests:
           path: metadata.namespace
           value: processing
         template: alloy-sampler.yaml
+
+  - it: deletes a tail sampler without collector settings in the default namespace
+    template: templates/hooks/pre-delete_remove-alloy-and-finalizer.yaml
+    set:
+      global:
+        namespaceOverride: observability
+      alloy-operator:
+        deploy: true
+        waitForAlloyRemoval:
+          enabled: true
+      destinations:
+        tempo:
+          type: otlp
+          url: tempo:4317
+          traces: {enabled: true}
+          processors:
+            tailSampling:
+              enabled: true
+    asserts:
+      - documentIndex: 0
+        equal:
+          path: metadata.namespace
+          value: observability
+      - documentIndex: 0
+        equal:
+          path: spec.template.spec.initContainers[0].args
+          value:
+            - delete
+            - alloy/test-release-tempo-sampler
+            - --ignore-not-found=true
+            - --wait=true
+            - --timeout=120s

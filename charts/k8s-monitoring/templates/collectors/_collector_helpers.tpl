@@ -87,7 +87,12 @@
 
 {{/* Inputs: Values, Release, collectorName, optional collectorValues. */}}
 {{- define "collector.alloy.namespace" -}}
-{{- $collectorValues := .collectorValues | default (get .Values.collectors .collectorName) -}}
+{{- $collectorValues := dict -}}
+{{- if hasKey . "collectorValues" -}}
+  {{- $collectorValues = .collectorValues | default dict -}}
+{{- else -}}
+  {{- $collectorValues = get .Values.collectors .collectorName | default dict -}}
+{{- end -}}
 {{- $collectorValues.namespaceOverride | default $collectorValues.namespace | default (include "helper.namespace" .) -}}
 {{- end -}}
 
