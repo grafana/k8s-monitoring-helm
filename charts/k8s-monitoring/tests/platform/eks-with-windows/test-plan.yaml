@@ -125,8 +125,12 @@ tests:
                 value: 2
 
             # DPM check
+            # The two kube-scheduler paths scraped in eks-proxy mode share their job and instance labels, so their
+            # scrape_samples_scraped series receive two samples per minute. With one such series per API server, the
+            # average is about 1.1 instead of 1. See "Duplicate `up` and `scrape_*` series for the Kube Scheduler on EKS"
+            # in docs/Troubleshooting.md. The query test evaluates `value <operator> actual`, so this asserts actual <= 1.2.
             - query: avg(count_over_time(scrape_samples_scraped{cluster="$clusterName"}[1m]))
               type: promql
               expect:
-                value: 1
-                operator: ==
+                value: 1.2
+                operator: ">="
