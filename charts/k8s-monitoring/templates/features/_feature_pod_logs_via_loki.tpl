@@ -3,11 +3,9 @@
 {{- define "features.podLogsViaLoki.include" }}
 {{- if .Values.podLogsViaLoki.enabled -}}
 {{- $values := .Values.podLogsViaLoki }}
-{{- if eq (include "features.integrations.logs.sourceFeature" .) "podLogsViaLoki" }}
-{{- $extraDiscoveryRulesFromIntegrations := cat (include "features.integrations.logs.discoveryRules" .) "\n" .Values.podLogsViaLoki.extraDiscoveryRules | trim }}
-{{- $extraLogProcessingStagesFromIntegrations := cat (include "features.integrations.logs.logProcessingStages" .) "\n" .Values.podLogsViaLoki.extraLogProcessingStages | trim }}
+{{- $extraDiscoveryRulesFromIntegrations := cat (include "features.integrations.logs.discoveryRules" (dict "root" . "feature" "podLogsViaLoki")) "\n" .Values.podLogsViaLoki.extraDiscoveryRules | trim }}
+{{- $extraLogProcessingStagesFromIntegrations := cat (include "features.integrations.logs.logProcessingStages" (dict "root" . "feature" "podLogsViaLoki")) "\n" .Values.podLogsViaLoki.extraLogProcessingStages | trim }}
 {{- $values = mergeOverwrite .Values.podLogsViaLoki (dict "extraDiscoveryRules" $extraDiscoveryRulesFromIntegrations "extraLogProcessingStages" $extraLogProcessingStagesFromIntegrations) }}
-{{- end }}
 {{- $destinations := include "features.podLogsViaLoki.destinations" . | fromYamlArray }}
 
 // Feature: Pod Logs (Loki)

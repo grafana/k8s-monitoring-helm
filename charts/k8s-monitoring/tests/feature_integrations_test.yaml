@@ -406,7 +406,7 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: |-
-            Service integrations that include logs require a pod logs feature to be enabled.
+            The logs of integration "loki" instance "loki" require a pod logs feature to be enabled.
             Please enable one of:
             podLogsViaLoki:
               enabled: true
@@ -467,11 +467,10 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: |-
-            Service integrations that include logs need to know which pod logs feature gathers their logs, but both podLogsViaLoki and podLogsViaKubernetesApi are enabled.
-            Please choose one:
-            integrations:
-              logs:
-                logSourceFeature: podLogsViaLoki or podLogsViaKubernetesApi
+            The logs of integration "loki" instance "loki" need to know which pod logs feature gathers them, but both podLogsViaLoki and podLogsViaKubernetesApi are enabled.
+            Please choose one, either for this instance or for all integrations:
+            logs:
+              logSourceFeature: podLogsViaLoki or podLogsViaKubernetesApi
 
   - it: injects integration logs only into podLogsViaLoki when it is the log source feature
     template: alloy-config.yaml
@@ -576,10 +575,107 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: |-
-            Service integrations that include logs are set to use podLogsViaKubernetesApi, but that feature is not enabled.
-            Please enable it, or set integrations.logs.logSourceFeature to an enabled feature:
+            The logs of integration "loki" instance "loki" are set to be gathered by podLogsViaKubernetesApi, but that feature is not enabled.
+            Please enable it, or choose an enabled feature with logs.logSourceFeature:
             podLogsViaKubernetesApi:
               enabled: true
+
+  - it: routes each integration instance to its own log source feature
+    template: alloy-config.yaml
+    set:
+      cluster:
+        name: ci-test-cluster
+      destinations:
+        loki:
+          type: loki
+          url: http://loki.loki.svc:3100/loki/api/v1/push
+      podLogsViaLoki: {enabled: true, collector: alloy-logs}
+      podLogsViaKubernetesApi: {enabled: true, collector: alloy-api}
+      collectors:
+        alloy-logs:
+          presets: [filesystem-log-reader, daemonset]
+        alloy-api:
+          presets: [clustered, statefulset]
+      integrations:
+        loki:
+          instances:
+            - name: loki-files
+              metrics: {enabled: false}
+              labelSelectors: {app.kubernetes.io/name: loki}
+              logs: {logSourceFeature: podLogsViaLoki}
+            - name: loki-api
+              metrics: {enabled: false}
+              labelSelectors: {app.kubernetes.io/name: loki-other}
+              logs: {logSourceFeature: podLogsViaKubernetesApi}
+    asserts:
+      - documentSelector: {path: metadata.name, value: RELEASE-NAME-alloy-logs}
+        matchRegex: {path: 'data["config.alloy"]', pattern: 'instance="loki-files"'}
+      - documentSelector: {path: metadata.name, value: RELEASE-NAME-alloy-logs}
+        notMatchRegex: {path: 'data["config.alloy"]', pattern: 'instance="loki-api"'}
+      - documentSelector: {path: metadata.name, value: RELEASE-NAME-alloy-api}
+        matchRegex: {path: 'data["config.alloy"]', pattern: 'instance="loki-api"'}
+      - documentSelector: {path: metadata.name, value: RELEASE-NAME-alloy-api}
+        notMatchRegex: {path: 'data["config.alloy"]', pattern: 'instance="loki-files"'}
+
+  - it: lets a per-instance log source feature override the feature-level default
+    template: alloy-config.yaml
+    set:
+      cluster:
+        name: ci-test-cluster
+      destinations:
+        loki:
+          type: loki
+          url: http://loki.loki.svc:3100/loki/api/v1/push
+      podLogsViaLoki: {enabled: true, collector: alloy-logs}
+      podLogsViaKubernetesApi: {enabled: true, collector: alloy-api}
+      collectors:
+        alloy-logs:
+          presets: [filesystem-log-reader, daemonset]
+        alloy-api:
+          presets: [clustered, statefulset]
+      integrations:
+        logs: {logSourceFeature: podLogsViaKubernetesApi}
+        loki:
+          instances:
+            - name: loki-default
+              metrics: {enabled: false}
+              labelSelectors: {app.kubernetes.io/name: loki}
+            - name: loki-override
+              metrics: {enabled: false}
+              labelSelectors: {app.kubernetes.io/name: loki-other}
+              logs: {logSourceFeature: podLogsViaLoki}
+    asserts:
+      - documentSelector: {path: metadata.name, value: RELEASE-NAME-alloy-api}
+        matchRegex: {path: 'data["config.alloy"]', pattern: 'instance="loki-default"'}
+      - documentSelector: {path: metadata.name, value: RELEASE-NAME-alloy-logs}
+        matchRegex: {path: 'data["config.alloy"]', pattern: 'instance="loki-override"'}
+      - documentSelector: {path: metadata.name, value: RELEASE-NAME-alloy-logs}
+        notMatchRegex: {path: 'data["config.alloy"]', pattern: 'instance="loki-default"'}
+
+  - it: rejects an invalid per-instance log source feature
+    template: validations.yaml
+    set:
+      cluster:
+        name: ci-test-cluster
+      destinations:
+        loki:
+          type: loki
+          url: http://loki.loki.svc:3100/loki/api/v1/push
+      podLogsViaKubernetesApi: {enabled: true}
+      collectors:
+        alloy-logs:
+          presets: [clustered, statefulset]
+      integrations:
+        loki:
+          instances:
+            - name: loki
+              metrics: {enabled: false}
+              labelSelectors: {app.kubernetes.io/name: loki}
+              logs: {logSourceFeature: bogus}
+    asserts:
+      - failedTemplate:
+          errorMessage: |-
+            The logs.logSourceFeature of integration "loki" instance "loki" is "bogus", but it must be podLogsViaLoki or podLogsViaKubernetesApi.
 
   - it: works when a logs-only integration is enabled
     template: alloy-config.yaml

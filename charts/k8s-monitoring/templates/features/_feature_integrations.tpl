@@ -114,19 +114,28 @@
 {{- $isTranslating -}}
 {{- end -}}
 
-{{/* Returns the name of the pod logs feature ("podLogsViaLoki" or "podLogsViaKubernetesApi") that hosts the discovery rules and
-log processing stages of log-parsing integrations. Uses integrations.logs.logSourceFeature when set, otherwise the single
-enabled feature. Returns empty if no feature can be chosen (none enabled, or both enabled without a choice) or the chosen
-feature is not enabled; features.integrations.validate reports why. Inputs: Values (root) */}}
-{{- define "features.integrations.logs.sourceFeature" -}}
-{{- $candidates := list "podLogsViaLoki" "podLogsViaKubernetesApi" -}}
-{{- $enabled := list -}}
-{{- range $candidate := $candidates -}}
-  {{- if eq (include (printf "features.%s.enabled" $candidate) $) "true" -}}
-    {{- $enabled = append $enabled $candidate -}}
-  {{- end -}}
+{{/* Returns "true" if this single instance has log-parsing rules enabled (so it needs a pod logs feature). Inputs: type, instance, Files (subchart Files) */}}
+{{- define "features.integrations.logs.instanceHasLogRules" -}}
+{{- $slice := dict "Values" (dict .type (dict "instances" (list .instance))) "Files" .Files -}}
+{{- if eq (include (printf "integrations.%s.type.logRules" .type) $slice) "true" }}true{{ end -}}
 {{- end -}}
-{{- $chosen := dig "logs" "logSourceFeature" "" $.Values.integrations -}}
+
+{{/* Returns, as a YAML list, the enabled pod logs features that can gather logs for log-parsing integrations. Inputs: root context */}}
+{{- define "features.integrations.logs.enabledSourceFeatures" -}}
+{{- range $candidate := list "podLogsViaLoki" "podLogsViaKubernetesApi" }}
+  {{- if eq (include (printf "features.%s.enabled" $candidate) $) "true" }}
+- {{ $candidate }}
+  {{- end }}
+{{- end }}
+{{- end -}}
+
+{{/* Returns the pod logs feature ("podLogsViaLoki" or "podLogsViaKubernetesApi") that gathers the logs for one integration
+instance. Uses the instance's logs.logSourceFeature, else integrations.logs.logSourceFeature, else the single enabled feature.
+Returns empty if no valid, enabled feature can be chosen (none enabled, both enabled without a choice, or the chosen feature is
+not enabled); features.integrations.validate reports why. Inputs: root (root context), instance */}}
+{{- define "features.integrations.logs.sourceFeatureForInstance" -}}
+{{- $enabled := include "features.integrations.logs.enabledSourceFeatures" .root | fromYamlArray -}}
+{{- $chosen := dig "logs" "logSourceFeature" "" .instance | default (dig "logs" "logSourceFeature" "" .root.Values.integrations) -}}
 {{- if $chosen -}}
   {{- if has $chosen $enabled }}{{ $chosen }}{{ end -}}
 {{- else if eq (len $enabled) 1 -}}
@@ -134,8 +143,30 @@ feature is not enabled; features.integrations.validate reports why. Inputs: Valu
 {{- end -}}
 {{- end -}}
 
+{{/* Returns the integrations values, as YAML, reduced to the log-parsing instances whose logs are gathered by the given pod logs
+feature. Inputs: root (root context), feature */}}
+{{- define "features.integrations.logs.filterInstancesForFeature" -}}
+{{- $root := .root -}}
+{{- $feature := .feature -}}
+{{- $integrations := deepCopy $root.Values.integrations -}}
+{{- range $type := include "integrations.types" $root | fromYamlArray -}}
+  {{- $typeValues := index $integrations $type -}}
+  {{- if and $typeValues $typeValues.instances -}}
+    {{- $kept := list -}}
+    {{- range $instance := $typeValues.instances -}}
+      {{- if and (include "features.integrations.logs.instanceHasLogRules" (dict "type" $type "instance" $instance "Files" $root.Subcharts.integrations.Files)) (eq (include "features.integrations.logs.sourceFeatureForInstance" (dict "root" $root "instance" $instance)) $feature) -}}
+        {{- $kept = append $kept $instance -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $_ := set $typeValues "instances" $kept -}}
+  {{- end -}}
+{{- end -}}
+{{- $integrations | toYaml -}}
+{{- end -}}
+
+{{/* Inputs: root (root context), feature (the pod logs feature the rules are for) */}}
 {{- define "features.integrations.logs.discoveryRules" }}
-{{- $values := (dict "Values" .Values.integrations "Files" $.Subcharts.integrations.Files) }}
+{{- $values := (dict "Values" (include "features.integrations.logs.filterInstancesForFeature" . | fromYaml) "Files" .root.Subcharts.integrations.Files) }}
 {{- $extraDiscoveryRules := list }}
 {{- $logIntegrations := include "feature.integrations.configured.logRules" $values | fromYamlArray }}
 {{- range $integration := $logIntegrations }}
@@ -144,8 +175,9 @@ feature is not enabled; features.integrations.validate reports why. Inputs: Valu
 {{ $extraDiscoveryRules | join "\n" }}
 {{- end }}
 
+{{/* Inputs: root (root context), feature (the pod logs feature the stages are for) */}}
 {{- define "features.integrations.logs.logProcessingStages" }}
-{{- $values := (dict "Values" .Values.integrations "Files" $.Subcharts.integrations.Files) }}
+{{- $values := (dict "Values" (include "features.integrations.logs.filterInstancesForFeature" . | fromYaml) "Files" .root.Subcharts.integrations.Files) }}
 {{- $extraLogProcessingStages := "" }}
 {{- $logIntegrations := include "feature.integrations.configured.logRules" $values | fromYamlArray }}
 {{- range $integration := $logIntegrations }}
@@ -224,40 +256,48 @@ collector, so they need no assignment.
   {{- include "dataProcessors.validate.feature" (dict "root" $ "featureKey" "integrations" "featureName" $featureName "type" "logs" "ecosystem" "loki") }}
 {{- end }}
 
-{{- $logIntegrations := include "feature.integrations.configured.logRules" (dict "Values" .Values.integrations "Files" $.Subcharts.integrations.Files) | fromYamlArray }}
-{{- if $logIntegrations }}
-  {{- $sourceFeatures := list "podLogsViaLoki" "podLogsViaKubernetesApi" }}
-  {{- $enabledSources := list }}
-  {{- range $candidate := $sourceFeatures }}
-    {{- if eq (include (printf "features.%s.enabled" $candidate) $) "true" }}
-      {{- $enabledSources = append $enabledSources $candidate }}
+{{- /* Log-parsing instances attach to a pod logs feature: the instance's logs.logSourceFeature, else
+integrations.logs.logSourceFeature, else the single enabled feature. */}}
+{{- $sourceFeatures := list "podLogsViaLoki" "podLogsViaKubernetesApi" }}
+{{- $enabledSources := include "features.integrations.logs.enabledSourceFeatures" . | fromYamlArray }}
+{{- $defaultChoice := dig "logs" "logSourceFeature" "" .Values.integrations }}
+{{- if and $defaultChoice (not (has $defaultChoice $sourceFeatures)) }}
+  {{- fail (printf "\nintegrations.logs.logSourceFeature is %q, but it must be %s." $defaultChoice (include "english_list_or" $sourceFeatures)) }}
+{{- end }}
+{{- range $type := include "integrations.types" . | fromYamlArray }}
+  {{- $typeValues := index $.Values.integrations $type }}
+  {{- if and $typeValues $typeValues.instances }}
+    {{- range $instance := $typeValues.instances }}
+      {{- if include "features.integrations.logs.instanceHasLogRules" (dict "type" $type "instance" $instance "Files" $.Subcharts.integrations.Files) }}
+        {{- $who := printf "integration %q instance %q" $type (dig "name" "" $instance) }}
+        {{- $instanceChoice := dig "logs" "logSourceFeature" "" $instance }}
+        {{- $chosen := $instanceChoice | default $defaultChoice }}
+        {{- if and $instanceChoice (not (has $instanceChoice $sourceFeatures)) }}
+          {{- fail (printf "\nThe logs.logSourceFeature of %s is %q, but it must be %s." $who $instanceChoice (include "english_list_or" $sourceFeatures)) }}
+        {{- else if and $chosen (not (has $chosen $enabledSources)) }}
+          {{- $msg := list "" (printf "The logs of %s are set to be gathered by %s, but that feature is not enabled." $who $chosen) }}
+          {{- $msg = append $msg "Please enable it, or choose an enabled feature with logs.logSourceFeature:" }}
+          {{- $msg = append $msg (printf "%s:" $chosen) }}
+          {{- $msg = append $msg "  enabled: true" }}
+          {{- fail (join "\n" $msg) }}
+        {{- else if not $enabledSources }}
+          {{- $msg := list "" (printf "The logs of %s require a pod logs feature to be enabled." $who) }}
+          {{- $msg = append $msg "Please enable one of:" }}
+          {{- $msg = append $msg "podLogsViaLoki:" }}
+          {{- $msg = append $msg "  enabled: true" }}
+          {{- $msg = append $msg "or, if Alloy cannot mount /var/log (for example, with the restricted Pod Security Standard):" }}
+          {{- $msg = append $msg "podLogsViaKubernetesApi:" }}
+          {{- $msg = append $msg "  enabled: true" }}
+          {{- fail (join "\n" $msg) }}
+        {{- else if and (not $chosen) (gt (len $enabledSources) 1) }}
+          {{- $msg := list "" (printf "The logs of %s need to know which pod logs feature gathers them, but both %s are enabled." $who (join " and " $enabledSources)) }}
+          {{- $msg = append $msg "Please choose one, either for this instance or for all integrations:" }}
+          {{- $msg = append $msg "logs:" }}
+          {{- $msg = append $msg (printf "  logSourceFeature: %s" (include "english_list_or" $enabledSources)) }}
+          {{- fail (join "\n" $msg) }}
+        {{- end }}
+      {{- end }}
     {{- end }}
-  {{- end }}
-  {{- $chosen := dig "logs" "logSourceFeature" "" .Values.integrations }}
-  {{- if and $chosen (not (has $chosen $sourceFeatures)) }}
-    {{- fail (printf "\nintegrations.logs.logSourceFeature is %q, but it must be %s." $chosen (include "english_list_or" $sourceFeatures)) }}
-  {{- else if and $chosen (not (has $chosen $enabledSources)) }}
-    {{- $msg := list "" (printf "Service integrations that include logs are set to use %s, but that feature is not enabled." $chosen) }}
-    {{- $msg = append $msg "Please enable it, or set integrations.logs.logSourceFeature to an enabled feature:" }}
-    {{- $msg = append $msg (printf "%s:" $chosen) }}
-    {{- $msg = append $msg "  enabled: true" }}
-    {{- fail (join "\n" $msg) }}
-  {{- else if not $enabledSources }}
-    {{- $msg := list "" "Service integrations that include logs require a pod logs feature to be enabled." }}
-    {{- $msg = append $msg "Please enable one of:" }}
-    {{- $msg = append $msg "podLogsViaLoki:" }}
-    {{- $msg = append $msg "  enabled: true" }}
-    {{- $msg = append $msg "or, if Alloy cannot mount /var/log (for example, with the restricted Pod Security Standard):" }}
-    {{- $msg = append $msg "podLogsViaKubernetesApi:" }}
-    {{- $msg = append $msg "  enabled: true" }}
-    {{- fail (join "\n" $msg) }}
-  {{- else if and (not $chosen) (gt (len $enabledSources) 1) }}
-    {{- $msg := list "" (printf "Service integrations that include logs need to know which pod logs feature gathers their logs, but both %s are enabled." (join " and " $enabledSources)) }}
-    {{- $msg = append $msg "Please choose one:" }}
-    {{- $msg = append $msg "integrations:" }}
-    {{- $msg = append $msg "  logs:" }}
-    {{- $msg = append $msg (printf "    logSourceFeature: %s" (include "english_list_or" $enabledSources)) }}
-    {{- fail (join "\n" $msg) }}
   {{- end }}
 {{- end }}
 

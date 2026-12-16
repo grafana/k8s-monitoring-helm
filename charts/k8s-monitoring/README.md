@@ -342,7 +342,7 @@ details:
 | integrations | object | No integrations enabled | Service Integrations enables gathering telemetry data for common services and applications deployed to Kubernetes. To see the valid options, please see the [Service Integrations documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-integrations). |
 | integrations.dataProcessors | list | `[]` | Optional chain of processors to run before delivering data to destinations. Each entry is a key from the top-level `dataProcessors:` map. |
 | integrations.destinations | list | `[]` | The destinations where integration metrics will be sent. If empty, all metrics-capable destinations will be used. |
-| integrations.logs.logSourceFeature | string | `""` | Which pod logs feature gathers the logs for integrations that parse pod logs (for example, Loki or Grafana with `logs.enabled`). One of `podLogsViaLoki` or `podLogsViaKubernetesApi`. If empty, the single enabled feature is used. Required when both features are enabled. |
+| integrations.logs.logSourceFeature | string | `""` | Which pod logs feature gathers the logs for integrations that parse pod logs (for example, Loki or Grafana with `logs.enabled`). One of `podLogsViaLoki` or `podLogsViaKubernetesApi`. Each integration instance can override this with its own `logs.logSourceFeature`. If empty, the single enabled feature is used. Required when both features are enabled, either here or on each instance. |
 
 ### Features - Kubernetes Manifests
 
