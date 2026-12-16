@@ -85,3 +85,22 @@ tests:
       - matchRegex:
           path: data["module.alloy"]
           pattern: 'remote.kubernetes.secret "orders_db"'
+
+  - it: should encode spaces in the database name as %20 in the URL path
+    set:
+      testing: {enabled: true}
+      postgresql:
+        instances:
+          - name: orders-db
+            connection:
+              host: orders-db.default.svc
+              database: order db
+              sslmode: disable
+              auth: {username: db-o11y, password: pw}
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'postgres://%s:%s@%s:%d/order%%20db\?sslmode=disable'
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: 'order\+db'

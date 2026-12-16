@@ -64,6 +64,10 @@ tests:
             - query: '{__name__=~"database_observability_sql_server_.+", cluster="$clusterName", instance="test-database"}'
               type: promql
 
+            # Query-level collection: the workload's own queries must be tracked, not just the connection
+            - query: database_observability_query_executions_total{cluster="$clusterName", job="integrations/db-o11y", instance="test-database", database="integration"}
+              type: promql
+
             # Database Observability logs
             - query: count_over_time({cluster="$clusterName", job="integrations/db-o11y", instance="test-database"}[1h])
               type: logql

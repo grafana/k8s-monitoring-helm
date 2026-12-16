@@ -8,7 +8,7 @@
   {{- else }}
     {{- $params := "" }}
     {{- if $c.sslmode }}{{- $params = printf "?sslmode=%s" (urlquery $c.sslmode) }}{{- end }}
-    {{- $path := printf "/%s%s" (urlquery $c.database) $params | replace "%" "%%" }}
+    {{- $path := printf "/%s%s" (urlquery $c.database | replace "+" "%20") $params | replace "%" "%%" }}
     {{- $hasUsername := eq (include "secrets.usesSecret" (dict "object" $ "key" "connection.auth.username")) "true" }}
     {{- $hasPassword := eq (include "secrets.usesSecret" (dict "object" $ "key" "connection.auth.password")) "true" }}
     {{- if and $hasUsername $hasPassword }}

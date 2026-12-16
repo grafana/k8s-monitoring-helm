@@ -59,7 +59,7 @@ not compared.
 Inputs: . (root context)
 */}}
 {{- define "features.databaseObservability.validate.integrationOverlap" }}
-{{- if .Values.integrations.enabled }}
+{{- if eq (include "features.integrations.enabled" . | trim) "true" }}
   {{- range $engine := list (dict "feature" "postgresql" "integration" "postgresql" "port" 5432) (dict "feature" "mysql" "integration" "mysql" "port" 3306) }}
     {{- $integrationDefaults := fromYaml ($.Subcharts.integrations.Files.Get (printf "integrations/%s-values.yaml" $engine.integration)) }}
     {{- range $featureInstance := (dig "instances" list (index $.Values.databaseObservability $engine.feature)) }}

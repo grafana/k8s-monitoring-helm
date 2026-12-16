@@ -137,6 +137,8 @@ databaseObservability:
           create: false
           name: sqlserver-credentials
           namespace: sqlserver
+        # The test workload logs in as the same user as the collector, so include that user's queries.
+        excludeCurrentUser: false
 
 podLogsViaLoki:
   enabled: true

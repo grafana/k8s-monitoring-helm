@@ -46,7 +46,10 @@ tests:
             - query: database_observability_setup_consumers_enabled{cluster="$clusterName", job="integrations/db-o11y"}
               type: promql
 
-            - query: database_observability_connection_info{cluster="$clusterName", job="integrations/db-o11y", instance="test-sqlserver-db"}
+            - query: database_observability_connection_info{cluster="$clusterName", job="integrations/db-o11y", engine="sql_server", instance="test-sqlserver-db"}
+              type: promql
+            # Query-level collection: the workload's own queries must be tracked, not just the connection
+            - query: database_observability_query_executions_total{cluster="$clusterName", job="integrations/db-o11y", instance="test-sqlserver-db", database="integration"}
               type: promql
 
             # MySQL metrics

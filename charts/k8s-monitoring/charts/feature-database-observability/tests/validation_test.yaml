@@ -65,3 +65,27 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: 'used more than once'
+
+  - it: should fail when two names become the same Alloy name
+    set:
+      testing: {enabled: true, validate: true}
+      postgresql:
+        instances:
+          - {name: orders-db, connection: {host: a}}
+          - {name: orders_db, connection: {host: b}}
+    asserts:
+      - failedTemplate:
+          errorPattern: 'both become the Alloy name "orders_db"'
+
+  - it: should fail when names that differ only by case or spaces become the same Alloy name across engines
+    set:
+      testing: {enabled: true, validate: true}
+      mysql:
+        instances:
+          - {name: Orders DB, connection: {host: a}}
+      sqlServer:
+        instances:
+          - {name: orders-db, connection: {host: b}}
+    asserts:
+      - failedTemplate:
+          errorPattern: 'both become the Alloy name "orders_db"'

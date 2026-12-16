@@ -15,6 +15,7 @@
 {{- end }}
 
 {{- $names := list }}
+{{- $alloyNames := dict }}
 {{- range $engine := include "feature.databaseObservability.engines" .Values | fromYamlArray }}
   {{- range $instance := (index $.Values $engine).instances }}
     {{- $name := dig "name" "" $instance }}
@@ -24,6 +25,11 @@
     {{- if has $name $names }}
       {{- fail (printf "\nThe %s.instances name %q is used more than once. Instance names must be unique across all engines." $engine $name) }}
     {{- end }}
+    {{- $alloyName := include "helper.alloy_name" $name }}
+    {{- if hasKey $alloyNames $alloyName }}
+      {{- fail (printf "\nThe %s.instances name %q conflicts with %q: both become the Alloy name %q. Please give each instance a name that stays distinct once \"-\" and spaces become \"_\" and letters are lowercased." $engine $name (get $alloyNames $alloyName) $alloyName) }}
+    {{- end }}
+    {{- $_ := set $alloyNames $alloyName $name }}
     {{- $names = append $names $name }}
     {{- $connection := dig "connection" dict $instance }}
     {{- if not (or $connection.dataSourceName $connection.dataSourceNameFrom $connection.host) }}
