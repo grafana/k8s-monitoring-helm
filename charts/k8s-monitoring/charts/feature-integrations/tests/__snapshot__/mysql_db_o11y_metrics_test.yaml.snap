@@ -16,9 +16,6 @@ adds custom labels to db o11y metrics and logs:
 
         database_observability.mysql "my_database" {
           targets = prometheus.exporter.mysql.my_database.targets
-          clustering {
-            enabled = true
-          }
           data_source_name = string.format("%s:%d/", "my-db.mysql.svc", 3306)
           allow_update_performance_schema_settings = false
           explain_plans {
@@ -146,9 +143,6 @@ defaults text_limit to 0 for perf_schema.eventsstatements when db o11y is enable
 
         database_observability.mysql "my_database" {
           targets = prometheus.exporter.mysql.my_database.targets
-          clustering {
-            enabled = true
-          }
           data_source_name = string.format("%s:%s@(%s:%d)/",
             convert.nonsensitive(remote.kubernetes.secret.my_database.data["username"]),
             convert.nonsensitive(remote.kubernetes.secret.my_database.data["password"]),
@@ -262,9 +256,6 @@ keeps prometheus.relabel when metrics tuning is set under db o11y:
 
         database_observability.mysql "my_database" {
           targets = prometheus.exporter.mysql.my_database.targets
-          clustering {
-            enabled = true
-          }
           data_source_name = string.format("%s:%s@(%s:%d)/",
             convert.nonsensitive(remote.kubernetes.secret.my_database.data["username"]),
             convert.nonsensitive(remote.kubernetes.secret.my_database.data["password"]),
@@ -388,9 +379,6 @@ renders gcp cloud_provider, query_samples min durations, and disable_collectors:
 
         database_observability.mysql "gcp_db" {
           targets = prometheus.exporter.mysql.gcp_db.targets
-          clustering {
-            enabled = true
-          }
           data_source_name = string.format("%s:%s@(%s:%d)/",
             convert.nonsensitive(remote.kubernetes.secret.gcp_db.data["username"]),
             convert.nonsensitive(remote.kubernetes.secret.gcp_db.data["password"]),
@@ -499,9 +487,6 @@ renders new db o11y options (azure, setup_actors, statements_limit, exclude_sche
 
         database_observability.mysql "azure_db" {
           targets = prometheus.exporter.mysql.azure_db.targets
-          clustering {
-            enabled = true
-          }
           data_source_name = string.format("%s:%s@(%s:%d)/",
             convert.nonsensitive(remote.kubernetes.secret.azure_db.data["username"]),
             convert.nonsensitive(remote.kubernetes.secret.azure_db.data["password"]),
@@ -624,9 +609,6 @@ respects an explicit jobLabel override under db o11y:
 
         database_observability.mysql "my_database" {
           targets = prometheus.exporter.mysql.my_database.targets
-          clustering {
-            enabled = true
-          }
           data_source_name = string.format("%s:%s@(%s:%d)/",
             convert.nonsensitive(remote.kubernetes.secret.my_database.data["username"]),
             convert.nonsensitive(remote.kubernetes.secret.my_database.data["password"]),
@@ -740,9 +722,6 @@ should create the MySQL config:
 
         database_observability.mysql "my_database" {
           targets = prometheus.exporter.mysql.my_database.targets
-          clustering {
-            enabled = true
-          }
           data_source_name = string.format("%s:%s@(%s:%d)/",
             convert.nonsensitive(remote.kubernetes.secret.my_database.data["username"]),
             convert.nonsensitive(remote.kubernetes.secret.my_database.data["password"]),
@@ -846,9 +825,6 @@ works with multiple MySQL Instances:
 
         database_observability.mysql "test_db" {
           targets = prometheus.exporter.mysql.test_db.targets
-          clustering {
-            enabled = true
-          }
           data_source_name = string.format("%s:%d/", "database.test.svc", 3306)
           allow_update_performance_schema_settings = false
           explain_plans {
@@ -936,9 +912,6 @@ works with multiple MySQL Instances:
 
         database_observability.mysql "staging_db" {
           targets = prometheus.exporter.mysql.staging_db.targets
-          clustering {
-            enabled = true
-          }
           data_source_name = "root:password@database.staging.svc:3306/"
           allow_update_performance_schema_settings = false
           explain_plans {
@@ -1036,9 +1009,6 @@ works with multiple MySQL Instances:
 
         database_observability.mysql "prod_db" {
           targets = prometheus.exporter.mysql.prod_db.targets
-          clustering {
-            enabled = true
-          }
           data_source_name = string.format("%s:%s@(%s:%d)/",
             convert.nonsensitive(remote.kubernetes.secret.prod_db.data["username"]),
             convert.nonsensitive(remote.kubernetes.secret.prod_db.data["password"]),

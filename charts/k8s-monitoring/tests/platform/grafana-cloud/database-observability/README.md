@@ -42,7 +42,9 @@ destinations:
       name: grafana-cloud-credentials
 
 integrations:
-  collector: alloy-clustered
+  # The legacy MySQL and PostgreSQL Database Observability blocks inside the integrations do not support clustering,
+  # so the integrations run on a single replica.
+  collector: alloy-singleton
   mysql:
     instances:
       - name: test-mysql-db
@@ -145,6 +147,11 @@ podLogsViaLoki:
   collector: alloy-logs
 
 collectors:
+  alloy-singleton:
+    presets: [singleton]
+    alloy:
+      stabilityLevel: experimental
+
   # Several replicas with clustering, so each database instance is collected by exactly one of them.
   alloy-clustered:
     presets: [clustered]

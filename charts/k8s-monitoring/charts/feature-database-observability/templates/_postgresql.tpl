@@ -139,9 +139,6 @@ discovery.relabel {{ $name | quote }} {
 
 prometheus.scrape {{ $name | quote }} {
   targets = discovery.relabel.{{ $name }}.output
-  clustering {
-    enabled = true
-  }
   job_name = "integrations/db-o11y"
   scrape_interval = {{ $.Values.global.scrapeInterval | quote }}
   scrape_timeout = {{ $.Values.global.scrapeTimeout | quote }}

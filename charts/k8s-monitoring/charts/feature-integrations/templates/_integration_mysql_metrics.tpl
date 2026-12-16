@@ -136,9 +136,6 @@ prometheus.exporter.mysql {{ include "helper.alloy_name" .name | quote }} {
 
 database_observability.mysql {{ include "helper.alloy_name" .name | quote }} {
   targets = prometheus.exporter.mysql.{{ include "helper.alloy_name" .name }}.targets
-  clustering {
-    enabled = true
-  }
   {{- include "integrations.mysql.datasource" . | indent 2 }}
   allow_update_performance_schema_settings = {{ .databaseObservability.allowUpdatePerformanceSchemaSettings }}
   {{- if .databaseObservability.excludeSchemas }}

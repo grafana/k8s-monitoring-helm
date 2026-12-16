@@ -83,9 +83,12 @@ tests:
             - query: 'avg(count_over_time({cluster="$clusterName", job="integration/sqlserver", instance="test-sqlserver-db"}[1m]))'
               type: logql
 
-            # DPM check: the collector runs several replicas, so with clustering working every endpoint is scraped
-            # once per interval. Double-scraping would put more than one sample in the window.
-            - query: avg(count_over_time(scrape_samples_scraped{cluster="$clusterName"}[1m]))
+            # DPM check: the Database Observability feature runs on a collector with several replicas, so with clustering
+            # working every endpoint is scraped once per interval. Double-scraping would put more than one sample in the
+            # window. The legacy MySQL and PostgreSQL integrations are left out: each scrapes two endpoints (the database
+            # observability component and the exporter) that share the same job and instance labels, so they always
+            # report two samples.
+            - query: avg(count_over_time(scrape_samples_scraped{cluster="$clusterName", job="integrations/db-o11y", instance="test-sqlserver-db"}[1m]))
               type: promql
               expect:
                 value: 1
