@@ -58,6 +58,10 @@ jobs:
     needs: list-tests
     runs-on: ubuntu-latest
     if: needs.list-tests.outputs.tests != '[]'
+    # id-token is needed to log in to Docker Hub with GitHub's OIDC token.
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       matrix:
         test: ${{ fromJson(needs.list-tests.outputs.tests) }}
@@ -75,6 +79,12 @@ jobs:
           path: helm-chart-toolbox
           repository: grafana/helm-chart-toolbox
           persist-credentials: 'false'
+
+      # Authenticate to Docker Hub so pulling the kind node image isn't rate limited (429).
+      - name: Login to Docker Hub
+        # Fork PRs don't get an OIDC token.
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: grafana/shared-workflows/actions/dockerhub-login@3e6b757dee9d45b7c1b16d7f53b8cab2c9532ccb  # dockerhub-login/v3.0.0
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e  # v5.1.0
