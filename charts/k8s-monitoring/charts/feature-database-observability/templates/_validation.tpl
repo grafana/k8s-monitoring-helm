@@ -26,6 +26,9 @@
       {{- fail (printf "\nThe %s.instances name %q is used more than once. Instance names must be unique across all engines." $engine $name) }}
     {{- end }}
     {{- $alloyName := include "helper.alloy_name" $name }}
+    {{- if not (regexMatch "^[a-z_][a-z0-9_]*$" $alloyName) }}
+      {{- fail (printf "\nThe %s.instances name %q becomes the Alloy name %q, which is not a valid Alloy identifier. Names may only contain letters, digits, \"-\", \"_\" and spaces, and must not start with a digit." $engine $name $alloyName) }}
+    {{- end }}
     {{- if hasKey $alloyNames $alloyName }}
       {{- fail (printf "\nThe %s.instances name %q conflicts with %q: both become the Alloy name %q. Please give each instance a name that stays distinct once \"-\" and spaces become \"_\" and letters are lowercased." $engine $name (get $alloyNames $alloyName) $alloyName) }}
     {{- end }}

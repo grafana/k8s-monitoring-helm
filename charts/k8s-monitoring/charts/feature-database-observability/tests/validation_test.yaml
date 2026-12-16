@@ -32,6 +32,16 @@ tests:
       - failedTemplate:
           errorPattern: "used more than once"
 
+  - it: should fail when an instance name is not a valid Alloy identifier
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - {name: orders.db, connection: {host: a.default.svc}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "not a valid Alloy identifier"
+
   - it: should fail when an instance has no connection details
     set:
       testing: {enabled: true, validate: true}

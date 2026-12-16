@@ -3,6 +3,44 @@ suite: Feature - Integration - SQL Server - Validations and options
 templates:
   - test/configmap.yaml
 tests:
+  - it: requires an instance name
+    set:
+      testing: {enabled: true}
+      sqlserver:
+        instances:
+          - exporter: {dataSource: {host: db.default.svc}}
+            logs: {enabled: false}
+    asserts:
+      - failedTemplate:
+          errorPattern: "requires a name"
+
+  - it: rejects a name that is not a valid Alloy identifier
+    set:
+      testing: {enabled: true}
+      sqlserver:
+        instances:
+          - name: orders.db
+            exporter: {dataSource: {host: db.default.svc}}
+            logs: {enabled: false}
+    asserts:
+      - failedTemplate:
+          errorPattern: "not a valid Alloy identifier"
+
+  - it: rejects names that normalize to the same Alloy name
+    set:
+      testing: {enabled: true}
+      sqlserver:
+        instances:
+          - name: orders-db
+            exporter: {dataSource: {host: a.default.svc}}
+            logs: {enabled: false}
+          - name: orders_db
+            exporter: {dataSource: {host: b.default.svc}}
+            logs: {enabled: false}
+    asserts:
+      - failedTemplate:
+          errorPattern: "both become the Alloy name"
+
   - it: requires exporter connection details when metrics are enabled
     set:
       testing: {enabled: true}

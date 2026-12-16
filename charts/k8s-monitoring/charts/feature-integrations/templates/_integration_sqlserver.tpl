@@ -1,5 +1,18 @@
 {{- define "integrations.sqlserver.validate" }}
+  {{- $alloyNames := dict }}
   {{- range $instance := $.Values.sqlserver.instances }}
+    {{- $name := dig "name" "" $instance }}
+    {{- if not $name }}
+      {{- fail "\nEvery integrations.sqlserver.instances entry requires a name." }}
+    {{- end }}
+    {{- $alloyName := include "helper.alloy_name" $name }}
+    {{- if not (regexMatch "^[a-z_][a-z0-9_]*$" $alloyName) }}
+      {{- fail (printf "\nThe integrations.sqlserver.instances name %q becomes the Alloy name %q, which is not a valid Alloy identifier. Names may only contain letters, digits, \"-\", \"_\" and spaces, and must not start with a digit." $name $alloyName) }}
+    {{- end }}
+    {{- if hasKey $alloyNames $alloyName }}
+      {{- fail (printf "\nThe integrations.sqlserver.instances name %q conflicts with %q: both become the Alloy name %q. Please give each instance a name that stays distinct once \"-\" and spaces become \"_\" and letters are lowercased." $name (get $alloyNames $alloyName) $alloyName) }}
+    {{- end }}
+    {{- $_ := set $alloyNames $alloyName $name }}
     {{- $defaultValues := fromYaml ($.Files.Get "integrations/sqlserver-values.yaml") }}
     {{- include "integrations.sqlserver.instance.validate" (dict "instance" (mergeOverwrite $defaultValues $instance (dict "type" "integration.sqlserver"))) | nindent 2 }}
   {{- end }}
