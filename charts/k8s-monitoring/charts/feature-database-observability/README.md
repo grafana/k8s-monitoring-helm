@@ -39,8 +39,11 @@ Enabling the feature without defining any database fails with a message asking f
 
 *   The `database_observability.sql_server` component is experimental. The collector that runs SQL Server instances
     must set `alloy.stabilityLevel: experimental`. The chart does not set this for you. PostgreSQL and MySQL are generally available.
-*   Each instance is observed by a single Alloy component, so run the feature on a single-replica collector, such as one
-    using the `singleton` preset.
+*   Each instance is observed by one Alloy component. The components join Alloy clustering, so when the collector runs
+    more than one replica (or as a DaemonSet), enable clustering on it (for example with the `clustered` preset) and
+    exactly one replica collects from each database. A single-replica collector, such as one using the `singleton`
+    preset, needs no clustering. Clustering support needs Alloy v1.19 (MySQL), v1.20 (PostgreSQL), or v1.21
+    (SQL Server) or later.
 
 ### Labels
 

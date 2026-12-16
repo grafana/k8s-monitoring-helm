@@ -121,3 +121,62 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "integrations.mysql.instances: other-name"
+
+  - it: fails when the collector runs more than one replica without clustering
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      databaseObservability:
+        enabled: true
+        collector: alloy-db
+        mysql:
+          instances:
+            - name: orders
+              connection: {host: orders-db.default.svc}
+      collectors:
+        alloy-db:
+          controller: {type: deployment, replicas: 3}
+    asserts:
+      - failedTemplate:
+          errorPattern: "requires clustering to be enabled"
+
+  - it: fails when the collector is a DaemonSet without clustering
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      databaseObservability:
+        enabled: true
+        collector: alloy-db
+        postgresql:
+          instances:
+            - name: orders
+              connection: {host: orders-db.default.svc}
+      collectors:
+        alloy-db: {}
+    asserts:
+      - failedTemplate:
+          errorPattern: "requires clustering to be enabled"
+
+  - it: passes when a multi-replica collector has clustering enabled
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      databaseObservability:
+        enabled: true
+        collector: alloy-db
+        mysql:
+          instances:
+            - name: orders
+              connection: {host: orders-db.default.svc}
+      collectors:
+        alloy-db:
+          presets: [clustered]
+          controller: {type: deployment, replicas: 3}
+    asserts:
+      - notFailedTemplate: {}

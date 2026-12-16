@@ -20,6 +20,9 @@ declare "db_observability" {
       1433,
     )
     forward_to = [loki.relabel.sqlserver_test_sqlserver_db.receiver]
+    clustering {
+      enabled = true
+    }
     exclude_current_user = false
   }
 
@@ -53,6 +56,9 @@ declare "db_observability" {
 
   prometheus.scrape "sqlserver_test_sqlserver_db" {
     targets = discovery.relabel.sqlserver_test_sqlserver_db.output
+    clustering {
+      enabled = true
+    }
     job_name = "integrations/db-o11y"
     scrape_interval = "60s"
     scrape_timeout = "10s"

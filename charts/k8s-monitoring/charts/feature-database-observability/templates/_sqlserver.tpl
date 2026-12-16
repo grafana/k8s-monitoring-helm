@@ -75,6 +75,9 @@ string.format("sqlserver://%s:%d{{ $params | replace "%" "%%" }}",
 database_observability.sql_server {{ $component | quote }} {
   data_source_name = {{ include "databaseObservability.sqlServer.datasource" . | indent 2 | trim }}
   forward_to = [loki.relabel.{{ $name }}.receiver]
+  clustering {
+    enabled = true
+  }
 {{- include "databaseObservability.cloudProvider" .cloudProvider }}
 {{- include "databaseObservability.attr" (dict "name" "enable_collectors" "value" .enableCollectors) | indent 2 }}
 {{- include "databaseObservability.attr" (dict "name" "disable_collectors" "value" .disableCollectors) | indent 2 }}
@@ -138,6 +141,9 @@ discovery.relabel {{ $name | quote }} {
 
 prometheus.scrape {{ $name | quote }} {
   targets = discovery.relabel.{{ $name }}.output
+  clustering {
+    enabled = true
+  }
   job_name = "integrations/db-o11y"
   scrape_interval = {{ $.Values.global.scrapeInterval | quote }}
   scrape_timeout = {{ $.Values.global.scrapeTimeout | quote }}

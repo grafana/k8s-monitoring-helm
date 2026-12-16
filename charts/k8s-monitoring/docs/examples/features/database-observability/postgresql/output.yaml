@@ -56,6 +56,9 @@ data:
           5432,
         )
         forward_to = [loki.relabel.postgresql_test_database.receiver]
+        clustering {
+          enabled = true
+        }
       }
     
       loki.relabel "postgresql_test_database" {
@@ -92,6 +95,9 @@ data:
     
       prometheus.scrape "postgresql_test_database" {
         targets = discovery.relabel.postgresql_test_database.output
+        clustering {
+          enabled = true
+        }
         job_name = "integrations/db-o11y"
         scrape_interval = "60s"
         scrape_timeout = "10s"
