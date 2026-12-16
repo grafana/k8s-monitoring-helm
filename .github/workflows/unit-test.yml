@@ -81,6 +81,10 @@ jobs:
     name: Unit Test
     needs: detect-changed-charts
     runs-on: ubuntu-latest
+    # id-token is needed to log in to Docker Hub with GitHub's OIDC token.
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       matrix:
         dir: ${{ fromJson(needs.detect-changed-charts.outputs.changed_charts) }}
@@ -91,6 +95,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: 'false'
+
+      # Authenticate to Docker Hub so pulling tool images isn't rate limited (429).
+      - name: Login to Docker Hub
+        # Fork PRs don't get an OIDC token.
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: grafana/shared-workflows/actions/dockerhub-login@3e6b757dee9d45b7c1b16d7f53b8cab2c9532ccb  # dockerhub-login/v3.0.0
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e  # v5.1.0
@@ -104,6 +114,10 @@ jobs:
     name: Lint Helm
     needs: detect-changed-charts
     runs-on: ubuntu-latest
+    # id-token is needed to log in to Docker Hub with GitHub's OIDC token.
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       matrix:
         dir: ${{ fromJson(needs.detect-changed-charts.outputs.changed_charts) }}
@@ -114,6 +128,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: 'false'
+
+      # Authenticate to Docker Hub so pulling tool images isn't rate limited (429).
+      - name: Login to Docker Hub
+        # Fork PRs don't get an OIDC token.
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: grafana/shared-workflows/actions/dockerhub-login@3e6b757dee9d45b7c1b16d7f53b8cab2c9532ccb  # dockerhub-login/v3.0.0
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e  # v5.1.0
@@ -163,6 +183,10 @@ jobs:
     name: Test Feature Charts
     needs: detect-changed-charts
     runs-on: ubuntu-latest
+    # id-token is needed to log in to Docker Hub with GitHub's OIDC token.
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       matrix:
         dir: ${{ fromJson(needs.detect-changed-charts.outputs.changed_charts) }}
@@ -173,6 +197,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: 'false'
+
+      # Authenticate to Docker Hub so pulling tool images isn't rate limited (429).
+      - name: Login to Docker Hub
+        # Fork PRs don't get an OIDC token.
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: grafana/shared-workflows/actions/dockerhub-login@3e6b757dee9d45b7c1b16d7f53b8cab2c9532ccb  # dockerhub-login/v3.0.0
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e  # v5.1.0
@@ -189,6 +219,10 @@ jobs:
     name: Check Generated Files
     needs: detect-changed-charts
     runs-on: ubuntu-latest
+    # id-token is needed to log in to Docker Hub with GitHub's OIDC token.
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       matrix:
         dir: ${{ fromJson(needs.detect-changed-charts.outputs.changed_charts) }}
@@ -199,6 +233,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: 'false'
+
+      # Authenticate to Docker Hub so pulling tool images isn't rate limited (429).
+      - name: Login to Docker Hub
+        # Fork PRs don't get an OIDC token.
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: grafana/shared-workflows/actions/dockerhub-login@3e6b757dee9d45b7c1b16d7f53b8cab2c9532ccb  # dockerhub-login/v3.0.0
 
       - name: Set up Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e  # v5.1.0
