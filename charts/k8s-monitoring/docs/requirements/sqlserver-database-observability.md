@@ -104,8 +104,8 @@ Reference Alloy configs supplied (grafana/kube-manifests, `ConfigMap-alloy.yaml`
     different, more-privileged login than the exporter.
 -   R8a. Postgres and MySQL instances generate `database_observability.postgres` / `database_observability.mysql` using
     the embedded-exporter style: the exporter is configured only through an optional `exporter` values block that
-    renders `prometheus_exporter {}`; no `prometheus.exporter.*` component and no `targets` wiring. Postgres also
-    supports `logs.enableErrorLogsProcessing`. Exact argument sets come from the component docs (step 3).
+    renders `prometheus_exporter {}`; no `prometheus.exporter.*` component and no `targets` wiring. Exact argument sets
+    come from the component docs (step 3).
 -   R8. For SQL Server, generated Alloy is `database_observability.sql_server "<name>"` with `data_source_name`, optional
     `cloud_provider {}`, per-collector blocks / `enable_collectors` / `disable_collectors`, exclusion lists
     (`exclude_schemas`, `exclude_databases`, `exclude_users`, `exclude_current_user`), `query_timeout`, and

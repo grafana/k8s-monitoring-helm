@@ -87,7 +87,6 @@ The database user needs the grants and the `pg_stat_statements` extension descri
 | explainPlans.collectInterval | string | `""` | How frequently to collect explain plans. |
 | explainPlans.perCollectRatio | float | `nil` | The ratio of queries to collect explain plans for. |
 | healthCheck.collectInterval | string | `""` | How frequently to run health checks. |
-| logs.enableErrorLogsProcessing | bool | `nil` | Emit per-query error telemetry by pairing error and statement log lines. Requires PostgreSQL logs to be forwarded to the component. |
 | queryDetails.collectInterval | string | `""` | How frequently to collect query details. |
 | queryDetails.statementsLimit | int | `nil` | The maximum number of recent queries to collect details for. |
 | querySamples.collectInterval | string | `""` | How frequently to collect query samples. |

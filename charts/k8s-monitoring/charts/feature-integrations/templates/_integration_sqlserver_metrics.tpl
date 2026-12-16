@@ -138,7 +138,7 @@ prometheus.relabel {{ $alloyName | quote }} {
 {{- if .metrics.tuning.includeMetrics }}
   rule {
     source_labels = ["__name__"]
-    regex = "up|scrape_samples_scraped|{{ .metrics.tuning.includeMetrics | join "|" }}"
+    regex = {{ printf "up|scrape_samples_scraped|%s" (.metrics.tuning.includeMetrics | join "|") | quote }}
     action = "keep"
   }
 {{- end }}

@@ -109,3 +109,25 @@ tests:
       - template: sqlserver-secret.yaml
         hasDocuments:
           count: 0  # No secret should be created
+
+  - it: should escape backslashes in includeMetrics patterns
+    set:
+      testing: {enabled: true}
+      sqlserver:
+        instances:
+          - name: my-database
+            exporter:
+              dataSource:
+                host: my-db.sqlserver.svc
+                auth:
+                  username: db-admin
+                  password: db-password
+            logs: {enabled: false}
+            metrics:
+              tuning:
+                includeMetrics: ['mssql_\d+']
+    asserts:
+      - template: test/configmap.yaml
+        matchRegex:
+          path: data["metrics.alloy"]
+          pattern: 'regex = "up\|scrape_samples_scraped\|mssql_\\\\d\+"'

@@ -56,11 +56,6 @@ database_observability.postgres {{ $component | quote }} {
 {{- include "databaseObservability.attr" (dict "name" "exclude_users" "value" .excludeUsers) | indent 2 }}
 {{- include "databaseObservability.attr" (dict "name" "include_users" "value" .includeUsers) | indent 2 }}
 {{- include "databaseObservability.attr" (dict "name" "exclude_current_user" "value" .excludeCurrentUser "kind" "raw") | indent 2 }}
-{{- if not (kindIs "invalid" .logs.enableErrorLogsProcessing) }}
-  logs {
-    enable_error_logs_processing = {{ .logs.enableErrorLogsProcessing }}
-  }
-{{- end }}
 {{- range $block := list (list "explain_plans" .explainPlans) (list "health_check" .healthCheck) (list "query_details" .queryDetails) (list "query_samples" .querySamples) (list "schema_details" .schemaDetails) }}
   {{- $attrs := list }}
   {{- $v := index $block 1 }}
@@ -143,6 +138,9 @@ prometheus.scrape {{ $name | quote }} {
   scrape_interval = {{ $.Values.global.scrapeInterval | quote }}
   scrape_timeout = {{ $.Values.global.scrapeTimeout | quote }}
   scrape_protocols = {{ include "helper.scrapeProtocols" $ }}
+  scrape_classic_histograms = {{ $.Values.global.scrapeClassicHistograms }}
+  scrape_native_histograms = {{ $.Values.global.scrapeNativeHistograms }}
+  convert_classic_histograms_to_nhcb = {{ $.Values.global.convertClassicHistogramsToNhcb }}
   forward_to = argument.metrics_destinations.value
 }
 {{- end }}
