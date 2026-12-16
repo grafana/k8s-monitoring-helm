@@ -18,6 +18,9 @@ adds custom labels to db o11y metrics and logs:
 
         database_observability.postgres "my_database" {
           targets = prometheus.exporter.postgres.my_database.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%d/", "my-db.postgresql.svc", 5432)
           exclude_current_user = true
           explain_plans {
@@ -131,6 +134,9 @@ honors top-level exclude_current_user:
 
         database_observability.postgres "top_level_excl_db" {
           targets = prometheus.exporter.postgres.top_level_excl_db.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%s@%s:%d/",
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.top_level_excl_db.data["username"])),
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.top_level_excl_db.data["password"])),
@@ -233,6 +239,9 @@ keeps prometheus.relabel when metrics tuning is set under db o11y:
 
         database_observability.postgres "my_database" {
           targets = prometheus.exporter.postgres.my_database.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%s@%s:%d/",
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.my_database.data["username"])),
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.my_database.data["password"])),
@@ -345,6 +354,9 @@ renders gcp cloud_provider and disable_collectors:
 
         database_observability.postgres "gcp_db" {
           targets = prometheus.exporter.postgres.gcp_db.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%s@%s:%d/",
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.gcp_db.data["username"])),
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.gcp_db.data["password"])),
@@ -446,6 +458,9 @@ renders new db o11y options (azure, exclude_databases, exclude_current_user):
 
         database_observability.postgres "azure_db" {
           targets = prometheus.exporter.postgres.azure_db.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%s@%s:%d/",
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.azure_db.data["username"])),
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.azure_db.data["password"])),
@@ -557,6 +572,9 @@ renders new db o11y options (exclude_users):
 
         database_observability.postgres "new_opts_db" {
           targets = prometheus.exporter.postgres.new_opts_db.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%s@%s:%d/",
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.new_opts_db.data["username"])),
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.new_opts_db.data["password"])),
@@ -660,6 +678,9 @@ renders new db o11y options (statements_limit):
 
         database_observability.postgres "limited_db" {
           targets = prometheus.exporter.postgres.limited_db.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%s@%s:%d/",
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.limited_db.data["username"])),
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.limited_db.data["password"])),
@@ -763,6 +784,9 @@ respects an explicit jobLabel override under db o11y:
 
         database_observability.postgres "my_database" {
           targets = prometheus.exporter.postgres.my_database.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%s@%s:%d/",
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.my_database.data["username"])),
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.my_database.data["password"])),
@@ -865,6 +889,9 @@ should create the PostgreSQL config:
 
         database_observability.postgres "my_database" {
           targets = prometheus.exporter.postgres.my_database.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%s@%s:%d/",
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.my_database.data["username"])),
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.my_database.data["password"])),
@@ -957,6 +984,9 @@ works with multiple PostgreSQL Instances:
 
         database_observability.postgres "test_db" {
           targets = prometheus.exporter.postgres.test_db.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%d/", "database.test.svc", 5432)
           exclude_current_user = true
           explain_plans {
@@ -1033,6 +1063,9 @@ works with multiple PostgreSQL Instances:
 
         database_observability.postgres "staging_db" {
           targets = prometheus.exporter.postgres.staging_db.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = "root:password@database.staging.svc:3306/"
           exclude_current_user = true
           explain_plans {
@@ -1119,6 +1152,9 @@ works with multiple PostgreSQL Instances:
 
         database_observability.postgres "prod_db" {
           targets = prometheus.exporter.postgres.prod_db.targets
+          clustering {
+            enabled = true
+          }
           data_source_name = string.format("postgresql://%s:%s@%s:%d/",
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.prod_db.data["username"])),
             encoding.url_encode(convert.nonsensitive(remote.kubernetes.secret.prod_db.data["password"])),

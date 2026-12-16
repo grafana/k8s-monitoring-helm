@@ -151,6 +151,9 @@ prometheus.exporter.postgres {{ include "helper.alloy_name" .name | quote }} {
 
 database_observability.postgres {{ include "helper.alloy_name" .name | quote }} {
   targets = prometheus.exporter.postgres.{{ include "helper.alloy_name" .name }}.targets
+  clustering {
+    enabled = true
+  }
   data_source_name = {{ include "integrations.postgresql.datasource" . | indent 2 | trim }}
 
   {{- with .databaseObservability.cloudProvider }}

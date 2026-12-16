@@ -42,7 +42,7 @@ destinations:
       name: grafana-cloud-credentials
 
 integrations:
-  collector: alloy-singleton
+  collector: alloy-clustered
   mysql:
     instances:
       - name: test-mysql-db
@@ -120,7 +120,7 @@ integrations:
 
 databaseObservability:
   enabled: true
-  collector: alloy-singleton
+  collector: alloy-clustered
   sqlServer:
     instances:
       - name: test-sqlserver-db
@@ -145,8 +145,12 @@ podLogsViaLoki:
   collector: alloy-logs
 
 collectors:
-  alloy-singleton:
-    presets: [singleton]
+  # Several replicas with clustering, so each database instance is collected by exactly one of them.
+  alloy-clustered:
+    presets: [clustered]
+    controller:
+      type: deployment
+      replicas: 2
     alloy:
       stabilityLevel: experimental
 
