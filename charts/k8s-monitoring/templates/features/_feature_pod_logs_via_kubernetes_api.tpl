@@ -2,10 +2,16 @@
 
 {{- define "features.podLogsViaKubernetesApi.include" }}
 {{- if .Values.podLogsViaKubernetesApi.enabled -}}
+{{- $values := .Values.podLogsViaKubernetesApi }}
+{{- if eq (include "features.integrations.logs.sourceFeature" .) "podLogsViaKubernetesApi" }}
+{{- $extraDiscoveryRulesFromIntegrations := cat (include "features.integrations.logs.discoveryRules" .) "\n" .Values.podLogsViaKubernetesApi.extraDiscoveryRules | trim }}
+{{- $extraLogProcessingStagesFromIntegrations := cat (include "features.integrations.logs.logProcessingStages" .) "\n" .Values.podLogsViaKubernetesApi.extraLogProcessingStages | trim }}
+{{- $values = mergeOverwrite .Values.podLogsViaKubernetesApi (dict "extraDiscoveryRules" $extraDiscoveryRulesFromIntegrations "extraLogProcessingStages" $extraLogProcessingStagesFromIntegrations) }}
+{{- end }}
 {{- $destinations := include "features.podLogsViaKubernetesApi.destinations" . | fromYamlArray }}
 
 // Feature: Pod Logs via Kubernetes API
-{{- include "feature.podLogsViaKubernetesApi.module" (dict "Values" .Values.podLogsViaKubernetesApi "Files" $.Subcharts.podLogsViaKubernetesApi.Files "Template" $.Template) }}
+{{- include "feature.podLogsViaKubernetesApi.module" (dict "Values" $values "Files" $.Subcharts.podLogsViaKubernetesApi.Files "Template" $.Template) }}
 pod_logs_via_kubernetes_api "feature" {
   logs_destinations = [
     {{ include "dataProcessors.pipeline.targets.forFeature" (dict "root" $ "featureKey" "podLogsViaKubernetesApi" "destinationNames" $destinations "type" "logs" "ecosystem" "loki") | indent 4 | trim }}
