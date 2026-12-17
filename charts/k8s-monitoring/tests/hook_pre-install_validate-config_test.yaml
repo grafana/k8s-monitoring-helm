@@ -147,7 +147,7 @@ tests:
         serviceAccount:
           name: my-sa
         extraArgs:
-          - --disable-reporting
+          - --feature.community-components.enabled
         nodeSelector:
           kubernetes.io/os: linux
         tolerations:
@@ -182,9 +182,9 @@ tests:
           path: metadata.annotations["example.com/owner"]
           value: pete
       - documentIndex: 1
-        matchRegex:
-          path: spec.containers[0].command[2]
-          pattern: --disable-reporting
+        contains:
+          path: spec.containers[0].args
+          content: --feature.community-components.enabled
 
   - it: should apply global namespaceOverride
     set:
@@ -330,7 +330,7 @@ tests:
         notExists:
           path: metadata.labels["lbl.example.com/pod"]
 
-  - it: should mount a writable storage emptyDir and point alloy run at it
+  - it: should invoke alloy validate directly, without a shell
     set:
       configValidator:
         enabled: true
@@ -339,15 +339,20 @@ tests:
           extraConfig: " "
     asserts:
       - documentIndex: 1
-        contains:
-          path: spec.volumes
-          content:
-            name: alloy-storage
-            emptyDir: {}
+        equal:
+          path: spec.containers[0].command
+          value:
+            - alloy
       - documentIndex: 1
-        matchRegex:
-          path: spec.containers[0].command[2]
-          pattern: --storage.path=/tmp/alloy
+        equal:
+          path: spec.containers[0].args
+          value:
+            - validate
+            - --stability.level=generally-available
+            - /etc/alloy/config.alloy
+      - documentIndex: 1
+        notExists:
+          path: spec.containers[0].env
 
   - it: snapshot of the rendered Pod spec
     set:

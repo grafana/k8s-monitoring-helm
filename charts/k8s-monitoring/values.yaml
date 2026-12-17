@@ -922,7 +922,7 @@ extraObjects: []
 #
 
 # The Config Validator runs a pre-install/pre-upgrade Helm hook that validates the generated Alloy config for each
-# enabled collector via `alloy fmt` and `alloy run`. The install or upgrade is aborted on any syntax or load error,
+# enabled collector via `alloy validate`. The install or upgrade is aborted on any syntax or load error,
 # preventing a broken config from reaching the cluster.
 configValidator:
   # -- Run the pre-install/pre-upgrade Alloy config validator.
@@ -952,7 +952,7 @@ configValidator:
   serviceAccount:
     name: ""
 
-  # -- Extra arguments passed to `alloy run` during validation.
+  # -- Extra arguments passed to `alloy validate`.
   # @section -- Config Validator
   extraArgs: []
 
@@ -968,8 +968,8 @@ configValidator:
     linkerd.io/inject: disabled
 
   # -- Security context to apply to the validator container. This can also be set to `null` to remove it entirely, and
-  # `runAsUser` can be set to `null` to remove just that field. When running as non-root, keep `readOnlyRootFilesystem`
-  # working by leaving the validator's storage path on the writable `emptyDir` this hook mounts.
+  # `runAsUser` can be set to `null` to remove just that field. `alloy validate` writes nothing
+  # to disk, so restrictive settings such as `readOnlyRootFilesystem: true` work.
   # @section -- Config Validator
   securityContext: {}
   #  allowPrivilegeEscalation: false
