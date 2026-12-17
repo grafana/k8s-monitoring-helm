@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+*   Service Integrations that parse pod logs (such as Loki or Grafana with `logs.enabled`) now work with `podLogsViaKubernetesApi`, not only `podLogsViaLoki`, so they can be used where Alloy cannot mount `/var/log` (for example, the `restricted` Pod Security Standard). Choose the pod logs feature per integration instance with `logs.logSourceFeature`, or for all integrations with `integrations.logs.logSourceFeature`. (#3088) (@petewall)
+    *   **Potentially breaking:** if both `podLogsViaLoki` and `podLogsViaKubernetesApi` are enabled and a log-parsing integration instance is enabled, the install now fails until you choose one with `logSourceFeature`. Previously the integration's rules were silently applied only to `podLogsViaLoki`; to keep that behavior, set `integrations.logs.logSourceFeature: podLogsViaLoki`.
 *   Cluster Metrics: in `eks-proxy` mode, scrape each EKS API server instance individually, so `kube_pod_resource_request` and `kube_pod_resource_limit` are no longer intermittently missing. The `instance` label on these series is now the API server address. (#3286) (@petewall)
 *   Update Node Exporter to 6.0.1 (@petewall)
 *   Replace the deprecated `env()` and `nonsensitive()` Alloy functions with `sys.env()` and `convert.nonsensitive()` in example values and docs, so the examples pass `alloy validate`. `make lint-alloy` now runs `alloy validate` as well. (#3325) (@petewall)
