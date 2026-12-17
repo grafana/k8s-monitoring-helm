@@ -25,6 +25,7 @@ This integration captures the metrics and logs to understand the health and perf
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | logs.enabled | bool | `true` | Whether to enable special processing of Mimir pod logs. |
+| logs.logSourceFeature | string | `""` | Which pod logs feature gathers these logs: `podLogsViaLoki` or `podLogsViaKubernetesApi`. If empty, uses `integrations.logs.logSourceFeature`, or the single enabled feature. Required if both are enabled. |
 | logs.tuning.dropLogLevels | list | `["debug"]` | The log levels to drop. Will automatically keep all log levels unless specified here. |
 | logs.tuning.excludeLines | list | `[]` | Line patterns (valid RE2 regular expression)to exclude from the logs. |
 | logs.tuning.scrubTimestamp | bool | `true` | Whether the timestamp should be scrubbed from the log line |
