@@ -17,7 +17,7 @@ databaseObservability:
       - name: orders-db
         connection:
           host: orders-db.default.svc
-                    auth:
+          auth:
             username: db-o11y
             password: my-password
 
