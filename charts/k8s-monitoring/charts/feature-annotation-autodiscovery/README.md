@@ -92,6 +92,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | bearerToken | object | `{"enabled":true,"token":"/var/run/secrets/kubernetes.io/serviceaccount/token"}` | Sets bearer_token_file line in the prometheus.scrape annotation_autodiscovery. |
+| sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of a discovered pod or service. If exceeded, the entire scrape is treated as failed. This cannot be set per-pod with an annotation. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | scrapeInterval | string | 60s | How frequently to scrape metrics from discovered pods and services. Only used if the `k8s.grafana.com/metrics.scrapeInterval` annotation is not set. Overrides `global.scrapeInterval`. |
 | scrapeTimeout | string | 10s | The scrape timeout for discovered pods and services. Only used if the `k8s.grafana.com/metrics.scrapeTimeout` annotation is not set. Overrides `global.scrapeTimeout`. |
 
@@ -113,6 +114,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | global.convertClassicHistogramsToNhcb | bool | `false` | Whether to convert classic histograms to native histograms with custom buckets (NHCB) at scrape time. |
 | global.maxCacheSize | int | `100000` | Sets the max_cache_size for every prometheus.relabel component. ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.relabel/#arguments)) This should be at least 2x-5x your largest scrape target or samples appended rate. |
 | global.namespaceOverride | string | `""` | Override the namespace for namespaced resources created by this chart. |
+| global.sampleLimit | string | `nil` | The maximum number of samples allowed per scrape target. If a scrape returns more, the entire scrape is treated as failed (`up == 0`). If unset, no limit is applied. |
 | global.scrapeClassicHistograms | bool | `false` | Whether to scrape a classic histogram that’s also exposed as a native histogram. |
 | global.scrapeInterval | string | `"60s"` | How frequently to scrape metrics. |
 | global.scrapeNativeHistograms | bool | `false` | Whether to scrape native histograms. |

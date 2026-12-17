@@ -150,6 +150,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | global.kubernetesAPIService | string | `""` | The Kubernetes service. Change this if your cluster DNS is configured differently than the default. |
 | global.maxCacheSize | int | `100000` | Sets the max_cache_size for every prometheus.relabel component. ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.relabel/#arguments)) This should be at least 2x-5x your largest scrape target or samples appended rate. |
 | global.platform | string | `""` | The specific platform for this cluster. Will enable compatibility for some platforms. Supported options: (empty) or "openshift". |
+| global.sampleLimit | string | `nil` | The maximum number of samples allowed per scrape target. If a scrape returns more, the entire scrape is treated as failed (`up == 0`). If unset, no limit is applied. |
 | global.scrapeClassicHistograms | bool | `false` | Whether to scrape a classic histogram that’s also exposed as a native histogram. |
 | global.scrapeInterval | string | `"60s"` | How frequently to scrape metrics. |
 | global.scrapeNativeHistograms | bool | `false` | Whether to scrape native histograms. |
@@ -171,6 +172,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | opencost.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. |
 | opencost.metricsTuning.useDefaultAllowList | bool | `true` | Filter the list of metrics from OpenCost to the minimal set required for Kubernetes Monitoring. |
 | opencost.namespace | string | `""` | Namespace to locate OpenCost pods. If deploying from telemetry services, this will automatically be populated. |
+| opencost.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | opencost.scrapeInterval | string | `60s` | How frequently to scrape metrics from Kepler. Overrides `global.scrapeInterval`. |
 | opencost.scrapeTimeout | string | `10s` | The timeout for scraping OpenCost metrics. Overrides `global.scrapeTimeout`. |
 <!-- markdownlint-enable no-space-in-emphasis -->

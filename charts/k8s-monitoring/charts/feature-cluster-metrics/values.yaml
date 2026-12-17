@@ -23,6 +23,11 @@ global:
   # @section -- Global Settings
   scrapeTimeout: 10s
 
+  # -- The maximum number of samples allowed per scrape target. If a scrape returns more, the entire scrape is
+  # treated as failed (`up == 0`). If unset, no limit is applied.
+  # @section -- Global Settings
+  sampleLimit: null
+
   # -- The protocols to negotiate during a Prometheus metrics scrape, in order of preference.
   # @section -- Global Settings
   scrapeProtocols: ["OpenMetricsText1.0.0", "OpenMetricsText0.0.1", "PrometheusText0.0.4"]
@@ -128,6 +133,12 @@ kubelet:
   # @section -- Kubelet
   scrapeTimeout: ""
 
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- Kubelet
+  sampleLimit: null
+
 # Kubelet Resource metrics gather information about resource information on each node.
 kubeletResource:
   # -- Scrape resource metrics from the Kubelet.
@@ -194,6 +205,12 @@ kubeletResource:
   # @section -- Kubelet Resources
   scrapeTimeout: ""
 
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- Kubelet Resources
+  sampleLimit: null
+
 # Kubelet Probe metrics gather information about liveness and readiness probe information.
 kubeletProbes:
   # -- Scrape probe metrics from the Kubelet.
@@ -259,6 +276,12 @@ kubeletProbes:
   # @default -- `10s`
   # @section -- Kubelet Probes
   scrapeTimeout: ""
+
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- Kubelet Probes
+  sampleLimit: null
 
 # cAdvisor metrics gather information about containers on each node.
 cadvisor:
@@ -335,6 +358,12 @@ cadvisor:
   # @section -- cAdvisor
   scrapeTimeout: ""
 
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- cAdvisor
+  sampleLimit: null
+
   # -- Sets the max_cache_size for the cAdvisor prometheus.relabel component.
   # This should be at least 2x-5x your largest scrape target or samples appended rate.
   # ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.relabel/#arguments)).
@@ -379,6 +408,12 @@ apiServer:
   # @default -- `10s`
   # @section -- API Server
   scrapeTimeout: ""
+
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- API Server
+  sampleLimit: null
 
   # -- Rule blocks to be added to the prometheus.relabel component for the API Server.
   # These relabeling rules are applied post-scrape against the metrics returned from the scraped target, no `__meta*` labels are present.
@@ -442,6 +477,13 @@ kubeControllerManager:
   # @section -- Kube Controller Manager
   scrapeInterval: ""
 
+  # -- The maximum number of samples allowed per scrape of the Kube Controller Manager. If exceeded, the entire scrape is
+  # treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- Kube Controller Manager
+  sampleLimit: null
+
   # -- Rule blocks to be added to the discovery.relabel component for the Kube Controller Manager.
   # These relabeling rules are applied pre-scrape against the targets from service discovery.
   # Before the scrape, any remaining target labels that start with `__` (i.e. `__meta_kubernetes*`) are dropped.
@@ -501,6 +543,12 @@ kubeDNS:
   # @default -- `10s`
   # @section -- KubeDNS
   scrapeTimeout: ""
+
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- KubeDNS
+  sampleLimit: null
 
   # -- Rule blocks to be added to the discovery.relabel component for KubeDNS.
   # These relabeling rules are applied pre-scrape against the targets from service discovery.
@@ -569,6 +617,12 @@ kubeProxy:
   # @default -- `10s`
   # @section -- Kube Proxy
   scrapeTimeout: ""
+
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- Kube Proxy
+  sampleLimit: null
 
   # -- Rule blocks to be added to the discovery.relabel component for the Kube Proxy.
   # These relabeling rules are applied pre-scrape against the targets from service discovery.
@@ -644,6 +698,12 @@ kubeScheduler:
   # @default -- `10s`
   # @section -- Kube Scheduler
   scrapeTimeout: ""
+
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- Kube Scheduler
+  sampleLimit: null
 
   # -- Rule blocks to be added to the discovery.relabel component for the Kube Scheduler.
   # These relabeling rules are applied pre-scrape against the targets from service discovery.
@@ -763,6 +823,12 @@ kube-state-metrics:
   # @default -- `10s`
   # @section -- kube-state-metrics
   scrapeTimeout: ""
+
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- kube-state-metrics
+  sampleLimit: null
 
   # kube-state-metrics service settings
   service:

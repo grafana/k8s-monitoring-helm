@@ -45,6 +45,9 @@ declare "annotation_autodiscovery" {
     scrape_protocols = {{ include "helper.scrapeProtocols" . }}
     scrape_classic_histograms = {{ .Values.global.scrapeClassicHistograms }}
     scrape_native_histograms = {{ .Values.global.scrapeNativeHistograms }}
+    {{- with (include "helper.sampleLimit" (dict "source" .Values.sampleLimit "global" .Values.global.sampleLimit)) }}
+    sample_limit = {{ . }}
+    {{- end }}
     convert_classic_histograms_to_nhcb = {{ .Values.global.convertClassicHistogramsToNhcb }}
     clustering {
       enabled = true
@@ -71,6 +74,9 @@ declare "annotation_autodiscovery" {
     scrape_protocols = {{ include "helper.scrapeProtocols" . }}
     scrape_classic_histograms = {{ .Values.global.scrapeClassicHistograms }}
     scrape_native_histograms = {{ .Values.global.scrapeNativeHistograms }}
+    {{- with (include "helper.sampleLimit" (dict "source" .Values.sampleLimit "global" .Values.global.sampleLimit)) }}
+    sample_limit = {{ . }}
+    {{- end }}
     convert_classic_histograms_to_nhcb = {{ .Values.global.convertClassicHistogramsToNhcb }}
     clustering {
       enabled = true

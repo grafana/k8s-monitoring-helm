@@ -35,6 +35,9 @@ prometheus.operator.probes "probes" {
   scrape {
     default_scrape_interval = {{ .Values.probes.scrapeInterval | default .Values.global.scrapeInterval | quote }}
     default_scrape_timeout = {{ .Values.probes.scrapeTimeout | default .Values.global.scrapeTimeout | quote }}
+    {{- with (include "helper.sampleLimit" (dict "source" .Values.probes.sampleLimit "global" .Values.global.sampleLimit)) }}
+    default_sample_limit = {{ . }}
+    {{- end }}
     scrape_classic_histograms = {{ .Values.global.scrapeClassicHistograms }}
     scrape_native_histograms = {{ .Values.global.scrapeNativeHistograms }}
     convert_classic_histograms_to_nhcb = {{ .Values.global.convertClassicHistogramsToNhcb }}

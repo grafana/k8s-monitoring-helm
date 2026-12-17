@@ -15,6 +15,11 @@ global:
   # @section -- Global Settings
   scrapeTimeout: 10s
 
+  # -- The maximum number of samples allowed per scrape target. If a scrape returns more, the entire scrape is
+  # treated as failed (`up == 0`). If unset, no limit is applied.
+  # @section -- Global Settings
+  sampleLimit: null
+
   # -- The protocols to negotiate during a Prometheus metrics scrape, in order of preference.
   # @section -- Global Settings
   scrapeProtocols: ["OpenMetricsText1.0.0", "OpenMetricsText0.0.1", "PrometheusText0.0.4"]
@@ -145,6 +150,12 @@ linuxHosts:
   # @section -- Linux Host
   scrapeTimeout: ""
 
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- Linux Host
+  sampleLimit: null
+
   # -- The scrape scheme for Linux host metrics.
   # @section -- Linux Host
   scheme: http
@@ -242,6 +253,12 @@ windowsHosts:
   # @section -- Windows Host
   scrapeTimeout: ""
 
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- Windows Host
+  sampleLimit: null
+
   # -- The scrape scheme for Windows host metrics.
   # @section -- Windows Host
   scheme: http
@@ -325,6 +342,12 @@ energyMetrics:
   # @default -- `10s`
   # @section -- Energy Metrics
   scrapeTimeout: ""
+
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- Energy Metrics
+  sampleLimit: null
 
   # -- Sets the max_cache_size for the prometheus.relabel component for Kepler.
   # This should be at least 2x-5x your largest scrape target or samples appended rate.
