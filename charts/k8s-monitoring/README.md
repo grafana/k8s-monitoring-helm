@@ -295,7 +295,7 @@ details:
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| databaseObservability | object | Disabled | Database Observability gathers query-level observability data from databases, such as SQL Server. Requires a destination that supports metrics and logs. To see the valid options, please see the [Database Observability documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-database-observability). |
+| databaseObservability | object | Disabled | Database Observability gathers query-level observability data from databases, such as SQL Server. **Experimental**: This feature is subject to change and may be altered or removed in a future release. Requires a destination that supports metrics and logs. To see the valid options, please see the [Database Observability documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-database-observability). |
 | databaseObservability.dataProcessors | list | `[]` | Optional chain of processors to run before delivering data to destinations. Each entry is a key from the top-level `dataProcessors:` map. |
 | databaseObservability.destinations | list | `[]` | The destinations where Database Observability metrics and logs will be sent. If empty, all metrics-capable and logs-capable destinations will be used. |
 | databaseObservability.enabled | bool | `false` | Enable Database Observability. Requires at least one database to be defined. |
