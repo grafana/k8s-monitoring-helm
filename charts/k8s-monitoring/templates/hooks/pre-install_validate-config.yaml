@@ -107,25 +107,17 @@ spec:
       {{- with $pullPolicy }}
       imagePullPolicy: {{ . }}
       {{- end }}
+      # Invoke alloy directly (no shell) so this works with distroless Alloy images. `alloy validate` loads the
+      # config and exits non-zero on any syntax or load error, without starting any components.
       command:
-        - bash
-        - -c
-        - |
-          echo "Validating Grafana Alloy config for collector {{ $collectorName }}"
-          if ! alloy fmt /etc/alloy/config.alloy > /dev/null; then
-            exit 1
-          fi
-          output=$(alloy run --stability.level {{ $stability }} --storage.path=/tmp/alloy {{ join " " $cv.extraArgs }} "/etc/alloy/config.alloy" 2>&1)
-          if ! echo "${output}" | grep "KUBERNETES_SERVICE_HOST and KUBERNETES_SERVICE_PORT must be defined" >/dev/null; then
-            echo "${output}"
-            exit 1
-          fi
-          echo "Grafana Alloy config file is valid"
-      env:
-        - name: KUBERNETES_SERVICE_HOST  # Intentionally blanked to make Alloy fail in a known way
-          value: ""
-        - name: KUBERNETES_SERVICE_PORT  # Intentionally blanked to make Alloy fail in a known way
-          value: ""
+        - alloy
+      args:
+        - validate
+        - --stability.level={{ $stability }}
+        {{- range $cv.extraArgs }}
+        - {{ . | quote }}
+        {{- end }}
+        - /etc/alloy/config.alloy
       {{- with $securityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
@@ -137,13 +129,9 @@ spec:
       volumeMounts:
         - name: config
           mountPath: /etc/alloy
-        - name: alloy-storage
-          mountPath: /tmp/alloy
   volumes:
     - name: config
       configMap:
         name: {{ $name | quote }}
-    - name: alloy-storage
-      emptyDir: {}
 {{- end }}
 {{- end }}
