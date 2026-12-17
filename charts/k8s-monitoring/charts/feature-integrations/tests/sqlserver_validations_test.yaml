@@ -14,7 +14,7 @@ tests:
       - failedTemplate:
           errorPattern: "requires a name"
 
-  - it: rejects a name that does not start with a letter or digit
+  - it: rejects a name that does not start with a letter
     set:
       testing: {enabled: true}
       sqlserver:
@@ -24,7 +24,19 @@ tests:
             logs: {enabled: false}
     asserts:
       - failedTemplate:
-          errorPattern: "must start with a letter or a digit"
+          errorPattern: "must start with a letter"
+
+  - it: rejects a name that starts with a digit
+    set:
+      testing: {enabled: true}
+      sqlserver:
+        instances:
+          - name: 1orders
+            exporter: {dataSource: {host: db.default.svc}}
+            logs: {enabled: false}
+    asserts:
+      - failedTemplate:
+          errorPattern: "must start with a letter"
 
   - it: rejects a name that is not a valid Alloy identifier
     set:

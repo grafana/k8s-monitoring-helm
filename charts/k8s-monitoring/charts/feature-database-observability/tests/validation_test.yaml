@@ -32,7 +32,7 @@ tests:
       - failedTemplate:
           errorPattern: "used more than once"
 
-  - it: should fail when an instance name does not start with a letter or digit
+  - it: should fail when an instance name does not start with a letter
     set:
       testing: {enabled: true, validate: true}
       sqlServer:
@@ -40,7 +40,17 @@ tests:
           - {name: _orders, connection: {host: a.default.svc}}
     asserts:
       - failedTemplate:
-          errorPattern: "must start with a letter or a digit"
+          errorPattern: "must start with a letter"
+
+  - it: should fail when an instance name starts with a digit
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - {name: 1orders, connection: {host: a.default.svc}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "must start with a letter"
 
   - it: should fail when an instance name is not a valid Alloy identifier
     set:
