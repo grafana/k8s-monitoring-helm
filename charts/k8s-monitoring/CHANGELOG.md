@@ -13,7 +13,7 @@
 *   Fail the render when the same PostgreSQL or MySQL database is observed by both the `databaseObservability` feature and an integration with `databaseObservability.enabled`. (@petewall)
 *   Fail the render when a MySQL or PostgreSQL integration with `databaseObservability.enabled` is assigned to a collector with clustering enabled, since the Database Observability inside of a service integration does not support clustering. Use the `databaseObservability` feature for clustered collectors. (@petewall)
 *   Add `global.sampleLimit` and per-source `sampleLimit` values to limit the number of samples per scrape. (#3086) (@petewall)
-*   Add an opt-in pre-install/pre-upgrade hook that validates each enabled collector's generated Alloy config via `alloy validate` (invoked directly, so distroless Alloy images work), aborting the install/upgrade on syntax or load errors. Enable with `configValidator.enabled: true`. The validator image and pod settings (`configValidator.image`, `podLabels`, `podAnnotations`, `securityContext`, `resources`, `nodeSelector`, `tolerations`) are configurable like the Alloy Operator hooks; the image defaults to the per-collector Alloy image, then to the Alloy version pinned by this chart. (@petewall)
+*   Add an opt-in pre-install/pre-upgrade hook that validates each enabled collector's generated Alloy config with `alloy validate` (no shell needed, so distroless Alloy images work), aborting the install/upgrade on syntax or load errors. Enable with `configValidator.enabled: true`. The image defaults to the per-collector Alloy image, then to the version pinned by this chart; pod settings are configurable under `configValidator`. (@petewall)
 
 ## 4.6.4
 
