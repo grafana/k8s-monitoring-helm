@@ -663,7 +663,8 @@ routes the memory limiter directly to Kubernetes attributes when resource detect
         // Memory Limiter
         otelcol.processor.memory_limiter "default" {
           check_interval = "1s"
-          limit = "0MiB"
+          limit_percentage = 80
+          spike_limit_percentage = 20
 
           output {
             metrics = [otelcol.processor.k8sattributes.default.input]
