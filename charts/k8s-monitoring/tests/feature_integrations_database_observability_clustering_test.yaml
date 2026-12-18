@@ -1,0 +1,95 @@
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces
+suite: Validations - Integrations with embedded Database Observability and clustering
+templates:
+  - validations.yaml
+tests:
+  - it: fails when an integration with databaseObservability is assigned to a collector with clustering
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      integrations:
+        collector: alloy-clustered
+        mysql:
+          instances:
+            - name: orders-db
+              logs: {enabled: false}
+              exporter:
+                dataSource: {host: orders-db.default.svc, auth: {username: root, password: secret}}
+              databaseObservability: {enabled: true}
+      collectors:
+        alloy-clustered:
+          presets: [clustered]
+          controller: {type: deployment, replicas: 3}
+    asserts:
+      - failedTemplate:
+          errorPattern: "Database Observability inside of a service integration does not support clustering"
+
+  - it: fails for a PostgreSQL instance assigned to a clustered collector by its own collector setting
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      integrations:
+        collector: alloy-singleton
+        postgresql:
+          instances:
+            - name: orders-db
+              collector: alloy-clustered
+              logs: {enabled: false}
+              exporter:
+                dataSource: {host: orders-db.default.svc, database: postgres, auth: {username: pg, password: secret}}
+              databaseObservability: {enabled: true}
+      collectors:
+        alloy-singleton:
+          presets: [singleton]
+        alloy-clustered:
+          presets: [clustered]
+          controller: {type: deployment, replicas: 3}
+    asserts:
+      - failedTemplate:
+          errorPattern: "assigned to the alloy-clustered collector, which has clustering enabled"
+
+  - it: passes when the integration with databaseObservability runs on a singleton collector
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      integrations:
+        collector: alloy-singleton
+        mysql:
+          instances:
+            - name: orders-db
+              logs: {enabled: false}
+              exporter:
+                dataSource: {host: orders-db.default.svc, auth: {username: root, password: secret}}
+              databaseObservability: {enabled: true}
+      collectors:
+        alloy-singleton:
+          presets: [singleton]
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: passes when an integration without databaseObservability runs on a clustered collector
+    set:
+      cluster: {name: test-cluster}
+      destinations:
+        prom: {type: prometheus, url: http://prom.svc:9090/api/v1/write}
+        loki: {type: loki, url: http://loki.svc:3100/loki/api/v1/push}
+      integrations:
+        collector: alloy-clustered
+        mysql:
+          instances:
+            - name: orders-db
+              logs: {enabled: false}
+              exporter:
+                dataSource: {host: orders-db.default.svc, auth: {username: root, password: secret}}
+      collectors:
+        alloy-clustered:
+          presets: [clustered]
+          controller: {type: deployment, replicas: 3}
+    asserts:
+      - notFailedTemplate: {}

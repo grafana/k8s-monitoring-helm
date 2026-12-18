@@ -159,6 +159,28 @@ declare "pod_logs_via_loki" {
       target_label = "instance"
       replacement = "test-pg-db"
     }
+
+    rule {
+      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+      separator = ";"
+      regex = "(?:sqlserver)"
+      target_label = "integration"
+      replacement = "sqlserver"
+    }
+    rule {
+      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+      separator = ";"
+      regex = "(?:sqlserver)"
+      target_label = "job"
+      replacement = "integration/sqlserver"
+    }
+    rule {
+      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+      separator = ";"
+      regex = "(?:sqlserver)"
+      target_label = "instance"
+      replacement = "test-sqlserver-db"
+    }
   } // discovery.relabel "filtered_pods"
 
   local.file_match "pod_logs" {
@@ -258,6 +280,15 @@ declare "pod_logs_via_loki" {
           job = "integrations/postgresql",
         }
       }
+
+      stage.label_drop {
+        values = ["integration"]
+      }
+    }
+
+    // Integration: SQL Server
+    stage.match {
+      selector = "{integration=\"sqlserver\"}"
 
       stage.label_drop {
         values = ["integration"]

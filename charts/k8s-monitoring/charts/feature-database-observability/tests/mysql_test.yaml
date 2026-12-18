@@ -1,0 +1,86 @@
+---
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces rule:empty-lines
+suite: Feature - Database Observability - MySQL
+templates:
+  - test/configmap.yaml
+tests:
+  - it: should render a component, log relabeling, target relabeling, and a scrape for an instance
+    set:
+      testing: {enabled: true}
+      mysql:
+        instances:
+          - name: orders-db
+            connection:
+              host: orders-db.default.svc
+              auth: {username: db-o11y, password: pw}
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - matchSnapshot:
+          path: data["module.alloy"]
+
+  - it: should render the optional settings and the embedded exporter
+    set:
+      testing: {enabled: true}
+      mysql:
+        instances:
+          - name: orders-db
+            connection:
+              host: orders-db.default.svc
+              tls: skip-verify
+              auth: {username: db-o11y, password: pw}
+            cloudProvider:
+              aws: {arn: "arn:aws:rds:us-east-2:123456789012:db:orders"}
+            excludeSchemas: [reports]
+            allowUpdatePerformanceSchemaSettings: true
+            queryDetails: {statementsLimit: 50}
+            querySamples: {collectInterval: 20s, autoEnableSetupConsumers: true, sampleMinDuration: 1s}
+            locks: {threshold: 2s}
+            exporter:
+              enableCollectors: [info_schema.processlist]
+              eventsStatementsLimit: 200
+    asserts:
+      - matchSnapshot:
+          path: data["module.alloy"]
+
+  - it: should not render a prometheus_exporter block or a standalone exporter by default
+    set:
+      testing: {enabled: true}
+      mysql:
+        instances:
+          - name: orders-db
+            connection: {host: orders-db.default.svc}
+    asserts:
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: 'prometheus_exporter|prometheus.exporter.mysql'
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: 'targets = prometheus'
+
+  - it: should use a connection string given by the user
+    set:
+      testing: {enabled: true}
+      mysql:
+        instances:
+          - name: orders-db
+            connection:
+              dataSourceName: "user:pass@tcp(host:3306)/"
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'data_source_name = "user:pass@tcp\(host:3306\)/"'
+
+  - it: should read credentials from a secret
+    set:
+      testing: {enabled: true}
+      mysql:
+        instances:
+          - name: orders-db
+            connection:
+              host: orders-db.default.svc
+              auth: {username: db-o11y, password: pw}
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'remote.kubernetes.secret "orders_db"'

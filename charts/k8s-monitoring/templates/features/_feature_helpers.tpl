@@ -5,6 +5,7 @@
 - clusterMetrics
 - clusterEvents
 - costMetrics
+- databaseObservability
 - hostMetrics_linuxHosts
 - hostMetrics_windowsHosts
 - hostMetrics_energyMetrics

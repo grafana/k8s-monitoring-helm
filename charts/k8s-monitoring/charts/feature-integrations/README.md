@@ -169,6 +169,12 @@ Be sure perform actual integration testing in a live environment in the main [k8
 |-----|------|---------|-------------|
 | postgresql | object | `{"instances":[]}` | Scrape metrics/logs from PostgreSQL |
 
+### Integration: SQL Server
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| sqlserver | object | `{"instances":[]}` | Scrape metrics/logs from SQL Server |
+
 ### Integration: Tempo
 
 | Key | Type | Default | Description |

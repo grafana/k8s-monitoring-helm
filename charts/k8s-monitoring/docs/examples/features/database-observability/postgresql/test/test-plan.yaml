@@ -53,12 +53,19 @@ tests:
             - configMapRef: {name: test-parameters}
 
           queries:
-            # PostgreSQL Exporter metrics
-            - query: postgres_exporter_build_info{cluster="$clusterName", job="integrations/db-o11y", instance="test-database"}
+            # The component's targets are scraped
+            - query: up{cluster="$clusterName", job="integrations/db-o11y", instance="test-database"}
               type: promql
-            - query: pg_database_size_bytes{cluster="$clusterName", job="integrations/db-o11y", instance="test-database", datname="postgres"}
+              expect:
+                value: 1
+                operator: ==
+
+            # Metrics from the exporter embedded in the Database Observability component
+            - query: pg_up{cluster="$clusterName", job="integrations/db-o11y", instance="test-database"}
+              type: promql
+            - query: '{__name__=~"database_observability_.+", cluster="$clusterName", instance="test-database"}'
               type: promql
 
-            # PostgreSQL logs
-            - query: count_over_time({cluster="$clusterName", job="integrations/db-o11y"}[1h])
+            # Database Observability logs
+            - query: count_over_time({cluster="$clusterName", job="integrations/db-o11y", instance="test-database"}[1h])
               type: logql
