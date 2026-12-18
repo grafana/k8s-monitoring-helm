@@ -8,6 +8,10 @@
 *   Update Node Exporter to 6.0.1 (@petewall)
 *   Replace the deprecated `env()` and `nonsensitive()` Alloy functions with `sys.env()` and `convert.nonsensitive()` in example values and docs, so the examples pass `alloy validate`. `make lint-alloy` now runs `alloy validate` as well. (#3325) (@petewall)
 *   Add `processors.k8sattributes.podDeleteGracePeriod` to the Application Observability feature to set the `pod_delete_grace_period` of `otelcol.processor.k8sattributes`, shortening how long stale pod metadata is kept when pod IPs are reused quickly. (#3276) (@petewall)
+*   Add the `databaseObservability` feature for Grafana Database Observability on SQL Server, PostgreSQL, and MySQL. Each database is an instance with its own connection details and credentials, independent of any service integration. SQL Server requires a collector with `alloy.stabilityLevel: experimental`. (@petewall)
+*   Add an exporter-only `sqlserver` service integration for SQL Server exporter metrics and pod logs. (@petewall)
+*   Fail the render when the same PostgreSQL or MySQL database is observed by both the `databaseObservability` feature and an integration with `databaseObservability.enabled`. (@petewall)
+*   Fail the render when a MySQL or PostgreSQL integration with `databaseObservability.enabled` is assigned to a collector with clustering enabled, since the Database Observability inside of a service integration does not support clustering. Use the `databaseObservability` feature for clustered collectors. (@petewall)
 
 ## 4.6.4
 
