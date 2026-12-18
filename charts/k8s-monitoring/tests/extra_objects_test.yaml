@@ -3,7 +3,7 @@ suite: Feature - Extra Objects
 templates:
   - extra-objects.yaml
 tests:
-  - it: creates extra objects
+  - it: creates an extra object from a map
     set:
       extraObjects:
         - apiVersion: v1
@@ -19,3 +19,39 @@ tests:
           kind: ConfigMap
           name: my-config
           namespace: my-namespace
+  - it: creates an extra object from a templated string
+    set:
+      extraObjects:
+        - |-
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: {{ .Release.Name }}-config
+          data:
+            value: {{ .Values.cluster.name }}
+      cluster:
+        name: test-cluster
+    asserts:
+      - containsDocument:
+          apiVersion: v1
+          kind: ConfigMap
+          name: RELEASE-NAME-config
+          data:
+            value: test-cluster
+  - it: preserves escaped template expressions in string objects
+    set:
+      extraObjects:
+        - |-
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: escaped-template
+          data:
+            value: "{{`{{ .username }}`}}"
+    asserts:
+      - containsDocument:
+          apiVersion: v1
+          kind: ConfigMap
+          name: escaped-template
+          data:
+            value: "{{ .username }}"
