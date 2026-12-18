@@ -251,6 +251,32 @@ collector, so they need no assignment.
   {{- end }}
 {{- end }}
 
+{{- /* The Database Observability blocks embedded in the MySQL and PostgreSQL integrations do not support
+       clustering: every replica would collect from the database. Reject a clustered collector for them. */}}
+{{- range $type := $metricIntegrations }}
+  {{- range $instance := (index $.Values.integrations $type).instances }}
+    {{- if dig "databaseObservability" "enabled" false $instance }}
+      {{- $instanceCollector := include "collectors.getCollectorForIntegrationInstance" (dict "Values" $.Values "Files" $.Files "Subcharts" $.Subcharts "instance" $instance) | trim }}
+      {{- if $instanceCollector }}
+        {{- $collectorValues := include "collector.alloy.valuesWithUpstream" (dict "Values" $.Values "Files" $.Files "collectorName" $instanceCollector) | fromYaml }}
+        {{- if dig "alloy" "clustering" "enabled" false $collectorValues }}
+          {{- $msg := list "" (printf "The %s feature has %s instance %q with databaseObservability.enabled, but it is assigned to the %s collector, which has clustering enabled." $featureName $type (dig "name" "" $instance) $instanceCollector) }}
+          {{- $msg = append $msg "The Database Observability inside of a service integration does not support clustering." }}
+          {{- $msg = append $msg "Please either assign the instance to a collector without clustering, for example:" }}
+          {{- $msg = append $msg "integrations:" }}
+          {{- $msg = append $msg (printf "  %s:" $type) }}
+          {{- $msg = append $msg "    instances:" }}
+          {{- $msg = append $msg (printf "      - name: %s" (dig "name" "" $instance)) }}
+          {{- $msg = append $msg "        collector: <a collector with a single replica and without clustering>" }}
+          {{- $msg = append $msg "OR use the databaseObservability feature, which supports clustering, instead of" }}
+          {{- $msg = append $msg "setting databaseObservability.enabled on the integration." }}
+          {{- fail (join "\n" $msg) }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+
 {{- if $logOutputIntegrations }}
   {{- include "destinations.validate.destinationListNotEmpty" (dict "destinations" $destinations "type" "logs" "ecosystem" "loki" "featureName" $featureName "Values" $.Values "featureKey" "integrations") }}
   {{- include "dataProcessors.validate.feature" (dict "root" $ "featureKey" "integrations" "featureName" $featureName "type" "logs" "ecosystem" "loki") }}

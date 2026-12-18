@@ -26,6 +26,8 @@ destinations:
       name: grafana-cloud-credentials
 
 integrations:
+  # The legacy MySQL and PostgreSQL Database Observability blocks inside the integrations do not support clustering,
+  # so the integrations run on a single replica.
   collector: alloy-singleton
   mysql:
     instances:
@@ -41,6 +43,10 @@ integrations:
               passwordKey: mysql-root-password
         databaseObservability:
           enabled: true
+          allowUpdatePerformanceSchemaSettings: true
+          collectors:
+            querySamples:
+              autoEnableSetupConsumers: true
         secret:
           create: false
           name: test-mysql-db
@@ -77,6 +83,49 @@ integrations:
           labelSelectors:
             app.kubernetes.io/instance: test-pg-db
 
+  sqlserver:
+    instances:
+      - name: test-sqlserver-db
+        exporter:
+          dataSource:
+            host: sqlserver.sqlserver.svc
+            auth:
+              usernameKey: username
+              passwordKey: password
+            params:
+              encrypt: "true"
+              trustServerCertificate: "true"
+        secret:
+          create: false
+          name: sqlserver-credentials
+          namespace: sqlserver
+        logs:
+          enabled: true
+          labelSelectors:
+            app.kubernetes.io/name: sqlserver
+
+databaseObservability:
+  enabled: true
+  collector: alloy-clustered
+  sqlServer:
+    instances:
+      - name: test-sqlserver-db
+        connection:
+          host: sqlserver.sqlserver.svc
+          database: integration
+          auth:
+            usernameKey: username
+            passwordKey: password
+          params:
+            encrypt: "true"
+            trustServerCertificate: "true"
+        secret:
+          create: false
+          name: sqlserver-credentials
+          namespace: sqlserver
+        # The test workload logs in as the same user as the collector, so include that user's queries.
+        excludeCurrentUser: false
+
 podLogsViaLoki:
   enabled: true
   collector: alloy-logs
@@ -84,6 +133,15 @@ podLogsViaLoki:
 collectors:
   alloy-singleton:
     presets: [singleton]
+    alloy:
+      stabilityLevel: experimental
+
+  # Several replicas with clustering, so each database instance is collected by exactly one of them.
+  alloy-clustered:
+    presets: [clustered]
+    controller:
+      type: deployment
+      replicas: 2
     alloy:
       stabilityLevel: experimental
 
