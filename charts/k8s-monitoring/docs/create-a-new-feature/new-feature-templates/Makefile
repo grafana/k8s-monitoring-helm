@@ -11,7 +11,7 @@ DOC_GENERATOR_IMAGE_VERSION = 0.2.4
 SCHEMA_GENERATOR_IMAGE_VERSION = 0.2.4
 
 # renovate: datasource=docker depName=helmunittest/helm-unittest
-HELM_UNITTEST_IMAGE_VERSION = 3.21.0-1.0.3
+HELM_UNITTEST_IMAGE_VERSION = 4.1.4-1.0.3
 
 HAS_HELM_UNITTEST := $(shell $(HELM) plugin list | grep unittest 2> /dev/null)
 
