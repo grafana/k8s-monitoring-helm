@@ -1,0 +1,27 @@
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces
+suite: Feature - Prometheus Operator Objects - Sample Limit
+templates:
+  - test/configmap.yaml
+tests:
+  - it: does not set default_sample_limit by default
+    set:
+      testing: {enabled: true}
+    asserts:
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: sample_limit
+
+  - it: renders default_sample_limit from global.sampleLimit, with per-object overrides
+    set:
+      testing: {enabled: true}
+      global:
+        sampleLimit: 5000
+      podMonitors:
+        sampleLimit: 100
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: "default_sample_limit = 5000"
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: "default_sample_limit = 100"

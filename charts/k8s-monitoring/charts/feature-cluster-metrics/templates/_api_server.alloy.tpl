@@ -51,6 +51,9 @@ prometheus.scrape "apiserver" {
   scheme = "https"
   scrape_interval = {{ .Values.apiServer.scrapeInterval | default .Values.global.scrapeInterval | quote }}
   scrape_timeout = {{ .Values.apiServer.scrapeTimeout | default .Values.global.scrapeTimeout | quote }}
+  {{- with (include "helper.sampleLimit" (dict "source" .Values.apiServer.sampleLimit "global" .Values.global.sampleLimit)) }}
+  sample_limit = {{ . }}
+  {{- end }}
   scrape_protocols = {{ include "helper.scrapeProtocols" . }}
   scrape_classic_histograms = {{ .Values.global.scrapeClassicHistograms }}
   scrape_native_histograms = {{ .Values.global.scrapeNativeHistograms }}

@@ -31,6 +31,9 @@ prometheus.scrape "node_exporter" {
   job_name = {{ .Values.linuxHosts.jobLabel | quote }}
   scrape_interval = {{ .Values.linuxHosts.scrapeInterval | default .Values.global.scrapeInterval | quote }}
   scrape_timeout = {{ .Values.linuxHosts.scrapeTimeout | default .Values.global.scrapeTimeout | quote }}
+  {{- with (include "helper.sampleLimit" (dict "source" .Values.linuxHosts.sampleLimit "global" .Values.global.sampleLimit)) }}
+  sample_limit = {{ . }}
+  {{- end }}
   scrape_protocols = {{ include "helper.scrapeProtocols" . }}
   scrape_classic_histograms = {{ .Values.global.scrapeClassicHistograms }}
   scrape_native_histograms = {{ .Values.global.scrapeNativeHistograms }}
