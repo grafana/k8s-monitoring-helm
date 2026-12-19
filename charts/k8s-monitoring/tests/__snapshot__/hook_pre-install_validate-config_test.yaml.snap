@@ -1,0 +1,20 @@
+snapshot of the rendered Pod spec:
+  1: |
+    containers:
+      - args:
+          - validate
+          - --stability.level=generally-available
+          - /etc/alloy/config.alloy
+        command:
+          - alloy
+        image: docker.io/grafana/alloy:v1.23.0
+        imagePullPolicy: IfNotPresent
+        name: alloy
+        volumeMounts:
+          - mountPath: /etc/alloy
+            name: config
+    restartPolicy: Never
+    volumes:
+      - configMap:
+          name: RELEASE-NAME-alloy-metrics-validate
+        name: config

@@ -276,6 +276,23 @@ details:
 | clusterMetrics.destinations | list | `[]` | The destinations where cluster metrics will be sent. If empty, all metrics-capable destinations will be used. |
 | clusterMetrics.enabled | bool | `false` | Enable gathering Kubernetes Cluster metrics. |
 
+### Config Validator
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| configValidator.enabled | bool | `false` | Run the pre-install/pre-upgrade Alloy config validator. |
+| configValidator.extraAnnotations | object | `{}` | Extra annotations added to both the validator pod and its ConfigMap. |
+| configValidator.extraArgs | list | `[]` | Extra arguments passed to `alloy validate`. |
+| configValidator.extraLabels | object | `{}` | Extra labels added to both the validator pod and its ConfigMap. |
+| configValidator.image | object | `{"digest":"","pullPolicy":"IfNotPresent","pullSecrets":[],"registry":"","repository":"","tag":""}` | The image used to validate the generated Alloy config. Each field is optional; when empty it falls back to the per-collector Alloy image, and finally to the Alloy version pinned by this chart's Alloy Operator. |
+| configValidator.nodeSelector | object | `{}` | Node selector applied to the validator pod. |
+| configValidator.podAnnotations | object | `{}` | Annotations to apply to the validator pod. |
+| configValidator.podLabels | object | `{"linkerd.io/inject":"disabled","sidecar.istio.io/inject":"false"}` | Labels to apply to the validator pod. Service mesh sidecar injection is disabled by default so the short-lived hook pod can run to completion. |
+| configValidator.resources | object | `{}` | Resources for the validator pod. |
+| configValidator.securityContext | object | `{}` | Security context to apply to the validator container. This can also be set to `null` to remove it entirely, and `runAsUser` can be set to `null` to remove just that field. `alloy validate` writes nothing to disk, so restrictive settings such as `readOnlyRootFilesystem: true` work. |
+| configValidator.serviceAccount | object | `{"name":""}` | ServiceAccount the validator pod runs as. When empty, the namespace default ServiceAccount is used. |
+| configValidator.tolerations | list | `[]` | Tolerations applied to the validator pod. |
+
 ### Features - Cost Metrics
 
 | Key | Type | Default | Description |
@@ -498,4 +515,10 @@ details:
 |-----|------|---------|-------------|
 | collectorCommon.alloy | object | `{}` |  |
 | collectors | object | `{}` |  |
+| configValidator.image.digest | string | `""` | Config validator image digest. When set, takes precedence over the tag. |
+| configValidator.image.pullPolicy | string | `"IfNotPresent"` | Config validator image pull policy. |
+| configValidator.image.pullSecrets | list | `[]` | Config validator image pull secrets. When empty, uses `global.image.pullSecrets`, then the collector's. |
+| configValidator.image.registry | string | `""` | Config validator image registry. When empty, uses `global.image.registry`, then the collector's Alloy registry. |
+| configValidator.image.repository | string | `""` | Config validator image repository. When empty, uses the collector's Alloy image repository (`grafana/alloy`). |
+| configValidator.image.tag | string | `""` | Config validator image tag. When empty, uses the collector's Alloy image tag, then the Alloy version pinned by this chart. |
 <!--alex enable host-hostess-->
