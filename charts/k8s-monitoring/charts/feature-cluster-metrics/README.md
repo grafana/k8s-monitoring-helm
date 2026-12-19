@@ -121,6 +121,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | apiServer.maxCacheSize | string | `nil` | Sets the max_cache_size for the API Server prometheus.relabel component. This should be at least 2x-5x your largest scrape target or samples appended rate. ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.relabel/#arguments)). Overrides `global.maxCacheSize`. |
 | apiServer.metricsTuning.excludeMetrics | list | `[]` | Metrics to drop. Can use regular expressions. |
 | apiServer.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. An empty list means keep all. |
+| apiServer.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | apiServer.scrapeInterval | string | 60s | How frequently to scrape metrics from the API Server. Overrides `global.scrapeInterval`. |
 | apiServer.scrapeTimeout | string | `10s` | The timeout for scraping API Server metrics. Overrides `global.scrapeTimeout`. |
 
@@ -145,6 +146,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | cadvisor.metricsTuning.normalizeUnnecessaryLabels | list | `[{"labels":["boot_id","system_uuid"],"metric":"machine_memory_bytes"}]` | Normalize labels to the same value for the given metric and label pairs |
 | cadvisor.metricsTuning.useDefaultAllowList | bool | `true` | Filter the list of metrics from cAdvisor to the minimal set required for Kubernetes Monitoring. |
 | cadvisor.nodeAddressFormat | string | `"direct"` | How to access cAdvisor to get metrics, either "direct" (use node IP) or "proxy" (uses API Server) |
+| cadvisor.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | cadvisor.scrapeTimeout | string | `10s` | The timeout for scraping cAdvisor metrics. Overrides `global.scrapeTimeout`. |
 
 ### cadvisor
@@ -169,6 +171,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | global.maxCacheSize | int | `100000` | Sets the max_cache_size for every prometheus.relabel component. ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.relabel/#arguments)) This should be at least 2x-5x your largest scrape target or samples appended rate. |
 | global.namespaceOverride | string | `""` | Override the namespace for namespaced resources created by this chart. |
 | global.platform | string | `""` | The specific platform for this cluster. Will enable compatibility for some platforms. Supported options: (empty) or "openshift". |
+| global.sampleLimit | string | `nil` | The maximum number of samples allowed per scrape target. If a scrape returns more, the entire scrape is treated as failed (`up == 0`). If unset, no limit is applied. |
 | global.scrapeClassicHistograms | bool | `false` | Whether to scrape a classic histogram that’s also exposed as a native histogram. |
 | global.scrapeInterval | string | `"60s"` | How frequently to scrape metrics. |
 | global.scrapeNativeHistograms | bool | `false` | Whether to scrape native histograms. |
@@ -195,6 +198,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | kube-state-metrics.namespace | string | `""` | Namespace to locate kube-state-metrics pods. If `deploy` is set to `true`, this will automatically be set to the namespace where this Helm chart is deployed. |
 | kube-state-metrics.namespaces | list | `[]` | List (or comma-separated string) of namespaces to be enabled for collecting resources. By default, all namespaces are collected. Requires kube-state-metrics to be deployed by this chart. |
 | kube-state-metrics.namespacesDenylist | list | `[]` | List (or comma-separated string) of namespaces to be excluded from collecting resources. If namespaces and namespaces denylist are both set, only namespaces that are excluded in namespaces denylist will be used. Requires kube-state-metrics to be deployed by this chart. |
+| kube-state-metrics.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | kube-state-metrics.scrapeInterval | string | `60s` | How frequently to scrape kube-state-metrics metrics. Overrides `global.scrapeInterval`. |
 | kube-state-metrics.scrapeTimeout | string | `10s` | The timeout for scraping kube-state-metrics metrics. Overrides `global.scrapeTimeout`. |
 | kube-state-metrics.service.portName | string | `"http"` | The port name used by kube-state-metrics. |
@@ -214,6 +218,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | kubeControllerManager.metricsTuning.excludeMetrics | list | `[]` | Metrics to drop. Can use regular expressions. |
 | kubeControllerManager.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. An empty list means keep all. |
 | kubeControllerManager.port | int | `10257` | Port number used by the Kube Controller Manager, set by `--secure-port.` Only used when `discoveryMode` is "pod". |
+| kubeControllerManager.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of the Kube Controller Manager. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | kubeControllerManager.scrapeInterval | string | 60s | How frequently to scrape metrics from the Kube Controller Manager. Overrides `global.scrapeInterval`. |
 | kubeControllerManager.selectorLabel | string | `"component=kube-controller-manager"` | Selector label. Only used when `discoveryMode` is "pod". |
 
@@ -229,6 +234,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | kubeDNS.maxCacheSize | string | `nil` | Sets the max_cache_size for the KubeDNS prometheus.relabel component. This should be at least 2x-5x your largest scrape target or samples appended rate. ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.relabel/#arguments)). Overrides `global.maxCacheSize`. |
 | kubeDNS.metricsTuning.excludeMetrics | list | `[]` | Metrics to drop. Can use regular expressions. |
 | kubeDNS.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. An empty list means keep all. |
+| kubeDNS.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | kubeDNS.scrapeInterval | string | 60s | How frequently to scrape metrics from KubeDNS. Overrides `global.scrapeInterval`. |
 | kubeDNS.scrapeTimeout | string | `10s` | The timeout for scraping KubeDNS metrics. Overrides `global.scrapeTimeout`. |
 
@@ -245,6 +251,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | kubeProxy.metricsTuning.excludeMetrics | list | `[]` | Metrics to drop. Can use regular expressions. |
 | kubeProxy.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. An empty list means keep all. |
 | kubeProxy.port | int | `10249` | Port number used by the Kube Proxy, set in `--metrics-bind-address`. |
+| kubeProxy.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | kubeProxy.scrapeInterval | string | 60s | How frequently to scrape metrics from the Kube Proxy. Overrides `global.scrapeInterval`. |
 | kubeProxy.scrapeTimeout | string | `10s` | The timeout for scraping Kube Proxy metrics. Overrides `global.scrapeTimeout`. |
 | kubeProxy.selectorLabel | string | `"k8s-app=kube-proxy"` | Selector label. |
@@ -263,6 +270,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | kubeScheduler.metricsTuning.excludeMetrics | list | `[]` | Metrics to drop. Can use regular expressions. |
 | kubeScheduler.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. An empty list means keep all. |
 | kubeScheduler.port | int | `10259` | Port number used by the Kube Scheduler, set by `--secure-port`. Only used when `discoveryMode` is "pod". |
+| kubeScheduler.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | kubeScheduler.scrapeInterval | string | 60s | How frequently to scrape metrics from the Kube Scheduler. Overrides `global.scrapeInterval`. |
 | kubeScheduler.scrapeTimeout | string | `10s` | The timeout for scraping Kube Scheduler metrics. Overrides `global.scrapeTimeout`. |
 | kubeScheduler.selectorLabel | string | `"component=kube-scheduler"` | Selector label. Only used when `discoveryMode` is "pod". |
@@ -281,6 +289,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | kubelet.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. |
 | kubelet.metricsTuning.useDefaultAllowList | bool | `true` | Filter the list of metrics from the Kubelet to the minimal set required for Kubernetes Monitoring. |
 | kubelet.nodeAddressFormat | string | `"direct"` | How to access the Kubelet to get metrics, either "direct" (use node IP) or "proxy" (uses API Server) |
+| kubelet.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | kubelet.scrapeInterval | string | `60s` | How frequently to scrape Kubelet metrics. Overrides `global.scrapeInterval`. |
 | kubelet.scrapeTimeout | string | `10s` | The timeout for scraping Kubelet metrics. Overrides `global.scrapeTimeout`. |
 
@@ -298,6 +307,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | kubeletProbes.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. |
 | kubeletProbes.metricsTuning.useDefaultAllowList | bool | `true` | Filter the list of probe metrics from the Kubelet to the minimal set required for Kubernetes Monitoring. |
 | kubeletProbes.nodeAddressFormat | string | `"direct"` | How to access the Kubelet to get probe metrics, either "direct" (use node IP) or "proxy" (uses API Server) |
+| kubeletProbes.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | kubeletProbes.scrapeInterval | string | `60s` | How frequently to scrape Kubelet probe metrics. Overrides `global.scrapeInterval`. |
 | kubeletProbes.scrapeTimeout | string | `10s` | The timeout for scraping Kubelet probe metrics. Overrides `global.scrapeTimeout`. |
 
@@ -315,6 +325,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | kubeletResource.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. |
 | kubeletResource.metricsTuning.useDefaultAllowList | bool | `true` | Filter the list of resource metrics from the Kubelet to the minimal set required for Kubernetes Monitoring. |
 | kubeletResource.nodeAddressFormat | string | `"direct"` | How to access the Kubelet to get resource metrics, either "direct" (use node IP) or "proxy" (uses API Server) |
+| kubeletResource.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | kubeletResource.scrapeInterval | string | `60s` | How frequently to scrape Kubelet resource metrics. Overrides `global.scrapeInterval`. |
 | kubeletResource.scrapeTimeout | string | `10s` | The timeout for scraping Kubelet resource metrics. Overrides `global.scrapeTimeout`. |
 <!-- markdownlint-enable no-space-in-emphasis -->

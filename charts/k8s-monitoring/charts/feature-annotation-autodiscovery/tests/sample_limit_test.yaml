@@ -1,0 +1,23 @@
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces
+suite: Feature - Annotation Autodiscovery - Sample Limit
+templates:
+  - test/configmap.yaml
+tests:
+  - it: does not set sample_limit by default
+    set:
+      testing: {enabled: true}
+    asserts:
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: sample_limit
+
+  - it: uses the feature value over the global one
+    set:
+      testing: {enabled: true}
+      global:
+        sampleLimit: 5000
+      sampleLimit: 700
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: "sample_limit = 700"

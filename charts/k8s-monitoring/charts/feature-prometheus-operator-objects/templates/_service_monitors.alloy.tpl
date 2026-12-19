@@ -39,6 +39,9 @@ prometheus.operator.servicemonitors "service_monitors" {
   scrape {
     default_scrape_interval = {{ .Values.serviceMonitors.scrapeInterval | default .Values.global.scrapeInterval | quote }}
     default_scrape_timeout = {{ .Values.serviceMonitors.scrapeTimeout | default .Values.global.scrapeTimeout | quote }}
+    {{- with (include "helper.sampleLimit" (dict "source" .Values.serviceMonitors.sampleLimit "global" .Values.global.sampleLimit)) }}
+    default_sample_limit = {{ . }}
+    {{- end }}
     scrape_classic_histograms = {{ .Values.global.scrapeClassicHistograms }}
     scrape_native_histograms = {{ .Values.global.scrapeNativeHistograms }}
     convert_classic_histograms_to_nhcb = {{ .Values.global.convertClassicHistogramsToNhcb }}

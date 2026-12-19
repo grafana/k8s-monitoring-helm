@@ -12,6 +12,7 @@
 *   Add an exporter-only `sqlserver` service integration for SQL Server exporter metrics and pod logs. (@petewall)
 *   Fail the render when the same PostgreSQL or MySQL database is observed by both the `databaseObservability` feature and an integration with `databaseObservability.enabled`. (@petewall)
 *   Fail the render when a MySQL or PostgreSQL integration with `databaseObservability.enabled` is assigned to a collector with clustering enabled, since the Database Observability inside of a service integration does not support clustering. Use the `databaseObservability` feature for clustered collectors. (@petewall)
+*   Add `global.sampleLimit` and per-source `sampleLimit` values to limit the number of samples per scrape. (#3086) (@petewall)
 
 ## 4.6.4
 

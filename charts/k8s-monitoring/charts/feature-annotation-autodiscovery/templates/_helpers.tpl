@@ -74,3 +74,16 @@ max_cache_size = {{ $settings.maxCacheSize | int }}
   {{- end -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Resolve the sample limit for a scrape. A source value of null falls back to the global value. Any other source value,
+including 0, is used as-is. Renders nothing when the result is unset or 0 (no limit).
+Usage: include "helper.sampleLimit" (dict "source" .Values.cadvisor.sampleLimit "global" .Values.global.sampleLimit)
+*/}}
+{{- define "helper.sampleLimit" -}}
+{{- $limit := .source -}}
+{{- if kindIs "invalid" $limit -}}
+  {{- $limit = .global -}}
+{{- end -}}
+{{- if $limit -}}{{ int64 $limit }}{{- end -}}
+{{- end -}}
