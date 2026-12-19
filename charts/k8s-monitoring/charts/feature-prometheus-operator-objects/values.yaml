@@ -15,6 +15,11 @@ global:
   # @section -- Global Settings
   scrapeTimeout: 10s
 
+  # -- The maximum number of samples allowed per scrape target. If a scrape returns more, the entire scrape is
+  # treated as failed (`up == 0`). If unset, no limit is applied.
+  # @section -- Global Settings
+  sampleLimit: null
+
   # -- Sets the max_cache_size for every prometheus.relabel component. ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.relabel/#arguments))
   # This should be at least 2x-5x your largest scrape target or samples appended rate.
   # @section -- Global Settings
@@ -99,6 +104,12 @@ podMonitors:
   # @section -- PodMonitors
   scrapeTimeout: ""
 
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- PodMonitors
+  sampleLimit: null
+
   # -- Rule blocks to be added to the prometheus.operator.podmonitors component for PodMonitors.
   # These relabeling rules are applied pre-scrape against the targets from service discovery.
   # The relabelings defined in the PodMonitor object are applied first, then these relabelings are applied.
@@ -181,6 +192,12 @@ probes:
   # @section -- Probes
   scrapeTimeout: ""
 
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- Probes
+  sampleLimit: null
+
   # -- Rule blocks to be added to the prometheus.operator.probes component for Probes.
   # These relabeling rules are applied pre-scrape against the targets from service discovery.
   # The relabelings defined in the PodMonitor object are applied first, then these relabelings are applied.
@@ -262,6 +279,12 @@ scrapeConfigs:
   # @default -- 10s
   # @section -- ScrapeConfigs
   scrapeTimeout: ""
+
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- ScrapeConfigs
+  sampleLimit: null
 
   # -- Rule blocks to be added to the prometheus.operator.scrapeconfigs component for ScrapeConfigs.
   # These relabeling rules are applied pre-scrape against the targets from service discovery.
@@ -349,6 +372,12 @@ serviceMonitors:
   # @default -- 10s
   # @section -- ServiceMonitors
   scrapeTimeout: ""
+
+  # -- The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed.
+  # Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set.
+  # @default -- `global.sampleLimit` (unset: no limit)
+  # @section -- ServiceMonitors
+  sampleLimit: null
 
   # -- Rule blocks to be added to the prometheus.operator.probes component for Probes.
   # These relabeling rules are applied pre-scrape against the targets from service discovery.

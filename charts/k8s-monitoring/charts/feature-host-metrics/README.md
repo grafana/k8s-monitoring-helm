@@ -150,6 +150,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | energyMetrics.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. |
 | energyMetrics.metricsTuning.useDefaultAllowList | bool | `true` | Filter the list of metrics from Kepler to the minimal set required for Kubernetes Monitoring. |
 | energyMetrics.namespace | string | `""` | Namespace to locate Kepler pods. If deploying from telemetry services, this will automatically be populated. |
+| energyMetrics.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | energyMetrics.scrapeInterval | string | `60s` | How frequently to scrape metrics from Kepler. Overrides `global.scrapeInterval`. |
 | energyMetrics.scrapeTimeout | string | `10s` | The timeout for scraping Kepler metrics. Overrides `global.scrapeTimeout`. |
 
@@ -161,6 +162,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | global.convertClassicHistogramsToNhcb | bool | `false` | Whether to convert classic histograms to native histograms with custom buckets (NHCB) at scrape time. |
 | global.kubernetesAPIService | string | `""` | The Kubernetes service. Change this if your cluster DNS is configured differently than the default. |
 | global.maxCacheSize | int | `100000` | Sets the max_cache_size for every prometheus.relabel component. ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.relabel/#arguments)) This should be at least 2x-5x your largest scrape target or samples appended rate. |
+| global.sampleLimit | string | `nil` | The maximum number of samples allowed per scrape target. If a scrape returns more, the entire scrape is treated as failed (`up == 0`). If unset, no limit is applied. |
 | global.scrapeClassicHistograms | bool | `false` | Whether to scrape a classic histogram that’s also exposed as a native histogram. |
 | global.scrapeInterval | string | `"60s"` | How frequently to scrape metrics. |
 | global.scrapeNativeHistograms | bool | `false` | Whether to scrape native histograms. |
@@ -187,6 +189,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | linuxHosts.metricsTuning.useIntegrationAllowList | bool | `false` | Filter the list of metrics from Node Exporter to the minimal set required for Kubernetes Monitoring as well as the Node Exporter integration. |
 | linuxHosts.namespace | string | `""` | Namespace to locate Node Exporter pods. If deploying from telemetry services, this will automatically be populated. |
 | linuxHosts.portName | string | `"metrics"` | The port name used by Node Exporter pods. |
+| linuxHosts.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | linuxHosts.scheme | string | `"http"` | The scrape scheme for Linux host metrics. |
 | linuxHosts.scrapeInterval | string | `60s` | How frequently to scrape Linux host metrics. Overrides `global.scrapeInterval`. |
 | linuxHosts.scrapeTimeout | string | `10s` | The timeout for scraping Linux host metrics. Overrides `global.scrapeTimeout`. |
@@ -221,6 +224,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | windowsHosts.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. |
 | windowsHosts.metricsTuning.useDefaultAllowList | bool | `true` | Filter the list of metrics from Windows Exporter to the minimal set required for Kubernetes Monitoring. |
 | windowsHosts.namespace | string | `""` | Namespace to locate Windows Exporter pods. If deploying from telemetry services, this will automatically be  # populated. |
+| windowsHosts.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | windowsHosts.scheme | string | `"http"` | The scrape scheme for Windows host metrics. |
 | windowsHosts.scrapeInterval | string | `60s` | How frequently to scrape Windows host metrics. Overrides `global.scrapeInterval`. |
 | windowsHosts.scrapeTimeout | string | `10s` | The timeout for scraping Windows host metrics. Overrides `global.scrapeTimeout`. |

@@ -57,6 +57,9 @@ prometheus.scrape "opencost" {
   honor_labels = true
   scrape_interval = {{ .Values.opencost.scrapeInterval | default .Values.global.scrapeInterval | quote }}
   scrape_timeout = {{ .Values.opencost.scrapeTimeout | default .Values.global.scrapeTimeout | quote }}
+  {{- with (include "helper.sampleLimit" (dict "source" .Values.opencost.sampleLimit "global" .Values.global.sampleLimit)) }}
+  sample_limit = {{ . }}
+  {{- end }}
   scrape_protocols = {{ include "helper.scrapeProtocols" . }}
   scrape_classic_histograms = {{ .Values.global.scrapeClassicHistograms }}
   scrape_native_histograms = {{ .Values.global.scrapeNativeHistograms }}
