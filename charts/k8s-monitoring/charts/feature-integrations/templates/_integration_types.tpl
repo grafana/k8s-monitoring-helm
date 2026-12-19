@@ -10,5 +10,6 @@
 - mimir
 - mysql
 - postgresql
+- sqlserver
 - tempo
 {{- end -}}

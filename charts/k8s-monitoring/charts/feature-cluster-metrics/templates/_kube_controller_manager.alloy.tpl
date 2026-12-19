@@ -85,6 +85,9 @@ prometheus.scrape "kube_controller_manager" {
   scheme            = "https"
   scrape_interval   = {{ .Values.kubeControllerManager.scrapeInterval | default .Values.global.scrapeInterval | quote }}
   scrape_timeout = {{ .Values.kubeControllerManager.scrapeTimeout | default .Values.global.scrapeTimeout | quote }}
+  {{- with (include "helper.sampleLimit" (dict "source" .Values.kubeControllerManager.sampleLimit "global" .Values.global.sampleLimit)) }}
+  sample_limit = {{ . }}
+  {{- end }}
   scrape_protocols = {{ include "helper.scrapeProtocols" . }}
   scrape_classic_histograms = {{ .Values.global.scrapeClassicHistograms }}
   scrape_native_histograms = {{ .Values.global.scrapeNativeHistograms }}
