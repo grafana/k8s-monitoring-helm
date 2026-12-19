@@ -54,8 +54,38 @@ tests:
 
           queries:
             # MySQL metrics
+            # mysqld_exporter_build_info is reported by the exporter itself, even when it cannot reach the database,
+            # so it only proves the exporter is running.
             - query: mysqld_exporter_build_info{cluster="$clusterName", instance="test-database"}
               type: promql
+
+            # The exporter connected to the server and the scrape succeeded (1 only when the database answers).
+            - query: mysql_up{cluster="$clusterName", instance="test-database"}
+              type: promql
+              expect:
+                value: 1
+                operator: ==
+
+            # Metrics that come from the server itself.
+            - query: mysql_global_status_uptime{cluster="$clusterName", instance="test-database"}
+              type: promql
+              expect:
+                value: 0
+                operator: "<"
+
+            # The insert-worker in workload.yaml writes a row every 10 seconds, so the server must have run INSERTs.
+            - query: sum(mysql_global_status_commands_total{cluster="$clusterName", instance="test-database", command="insert"})
+              type: promql
+              expect:
+                value: 0
+                operator: "<"
+
+            # The query-worker in workload.yaml runs a SELECT every 15 seconds.
+            - query: sum(mysql_global_status_commands_total{cluster="$clusterName", instance="test-database", command="select"})
+              type: promql
+              expect:
+                value: 0
+                operator: "<"
 
             # MySQL logs
             - query: count_over_time({cluster="$clusterName", job="integrations/mysql", instance="test-database"}[1h])

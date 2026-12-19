@@ -49,6 +49,25 @@ tests:
               type: promql
             - query: mysql_global_status_commands_total{cluster="$clusterName", job="integrations/db-o11y"}
               type: promql
+
+            # mysqld_exporter_build_info is reported even when the exporter cannot reach the database. These check
+            # that the exporter is getting data from the server.
+            - query: min(mysql_up{cluster="$clusterName", job="integrations/db-o11y"})
+              type: promql
+              expect:
+                value: 1
+                operator: ==
+            # The insert-worker and query-worker in dependencies/mysql-workload.yaml run INSERTs and SELECTs.
+            - query: sum(mysql_global_status_commands_total{cluster="$clusterName", job="integrations/db-o11y", command="insert"})
+              type: promql
+              expect:
+                value: 0
+                operator: "<"
+            - query: sum(mysql_global_status_commands_total{cluster="$clusterName", job="integrations/db-o11y", command="select"})
+              type: promql
+              expect:
+                value: 0
+                operator: "<"
             - query: mysql_perf_schema_events_statements_latency_count{cluster="$clusterName", job="integrations/db-o11y"}
               type: promql
 
