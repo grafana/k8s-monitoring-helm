@@ -3,7 +3,7 @@
 usage() {
   echo "USAGE: lint-alloy.sh config.alloy [config2.alloy...]"
   echo ""
-  echo "Uses `alloy validate` to lint the generated configuration"
+  echo "Uses alloy validate to lint the generated configuration"
 }
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
