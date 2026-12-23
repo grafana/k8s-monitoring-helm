@@ -3,7 +3,7 @@
 usage() {
   echo "USAGE: lint-alloy.sh config.alloy [config2.alloy...]"
   echo ""
-  echo "Uses Grafana Alloy to lint the generated configuration"
+  echo "Uses `alloy validate` to lint the generated configuration"
 }
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
@@ -42,9 +42,6 @@ while IFS= read -r component; do
   [[ "${component}" =~ ^[a-z] ]] && PUBLIC_PREVIEW_GREP_ARGS+=(-e "${component}")
 done < <(read_component_list "${COLLECTORS_DIR}/alloy-public-preview.yaml")
 
-# Inject a component that utilizes Kubernetes discovery, so we know that the config will fail in a predictable way.
-k8sDiscovery='discovery.kubernetes "lint_config_component" { role = "nodes" }'
-
 lint_alloy_file() {
   local file="$1"
 
@@ -62,46 +59,24 @@ lint_alloy_file() {
     stability_level=public-preview
   fi
 
-  local fmt_output fmtCode
-  fmt_output=$(alloy fmt "${file}" 2>&1)
-  fmtCode="$?"
-  fmt_output=$(echo "${fmt_output}" | grep -v "Error: encountered errors during formatting")
-
-  # Attempt to run with the config file.
-  local run_code=0
-  local run_output=""
-  # make sure the file is not empty, otherwise alloy will actually run and not exit
+  # `alloy validate` parses and loads the config without running it. Unlike `alloy run`, it also fails on
+  # deprecated stdlib functions (e.g. env() and nonsensitive()), which is what the config validator hook uses.
+  local validate_code=0
+  local validate_output=""
+  # make sure the file is not empty, otherwise there is nothing to validate
   if grep -qve '^\s*$' "${file}"; then
-    run_code=1
-    local attempt port
-    for attempt in 1 2 3; do
-      port=$(( 10000 + (($$ + attempt * 1009) % 40000) ))
-      run_output=$(alloy run --server.http.listen-addr="127.0.0.1:${port}" --stability.level "${stability_level}" <(cat "${file}"; echo "${k8sDiscovery}") 2>&1)
-      # A "successful" attempt will fail because we're not running in Kubernetes
-      if echo "${run_output}" | grep -q "KUBERNETES_SERVICE_HOST and KUBERNETES_SERVICE_PORT must be defined"; then
-        run_code=0
-        break
-      fi
-    done
+    validate_output=$(alloy validate --stability.level "${stability_level}" "${file}" 2>&1)
+    validate_code="$?"
   fi
 
   # if the current code is 0, output the file name for logging purposes
-  if [[ "${fmtCode}" == 0 ]] && [[ "${run_code}" == 0 ]]; then
+  if [[ "${validate_code}" == 0 ]]; then
     printf '\x1b[32m%s\x1b[0m: no issues found\n' "${file}"
     return 0
   fi
 
   # Buffer the failure report so parallel output does not interleave.
-  local buffer
-  buffer=$(printf '\x1b[31m%s\x1b[0m: issues found' "${file}")
-  if [[ "${fmtCode}" != 0 ]]; then
-    buffer+=$'\n'"$(printf '%s\n' "${fmt_output}" | sed 's/^/  - /')"
-  fi
-  if [[ "${run_code}" != 0 ]]; then
-    buffer+=$'\n'"$(printf '%s\n' "${run_output}" | grep 'Error: ' | sed 's/^/  - /')"
-  fi
-
-  printf '%s\n' "${buffer}"
+  printf '\x1b[31m%s\x1b[0m: issues found\n%s\n' "${file}" "$(printf '%s\n' "${validate_output}" | sed 's/^/  - /')"
   return 1
 }
 

@@ -29,7 +29,7 @@ destinations:
     url: http://loki.loki.svc:3100/loki/api/v1/push
     auth:
       type: bearerToken
-      bearerTokenFrom: env("LOKI_BEARER_TOKEN")
+      bearerTokenFrom: sys.env("LOKI_BEARER_TOKEN")
 
   tempo:
     type: otlp

@@ -42,7 +42,7 @@ collectors:
         url = string.format("https://cloud.mongodb.com/prometheus/v1.0/groups/%s/discovery", convert.nonsensitive(remote.kubernetes.secret.mongodb_atlas.data["group_id"]))
 
         basic_auth {
-          username = nonsensitive(remote.kubernetes.secret.mongodb_atlas.data["username"])
+          username = convert.nonsensitive(remote.kubernetes.secret.mongodb_atlas.data["username"])
           password = remote.kubernetes.secret.mongodb_atlas.data["password"]
         }
       }
@@ -54,7 +54,7 @@ collectors:
         scheme          = "https"
 
         basic_auth {
-          username = nonsensitive(remote.kubernetes.secret.mongodb_atlas.data["username"])
+          username = convert.nonsensitive(remote.kubernetes.secret.mongodb_atlas.data["username"])
           password = remote.kubernetes.secret.mongodb_atlas.data["password"]
         }
 
