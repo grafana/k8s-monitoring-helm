@@ -1,0 +1,160 @@
+{{- /* Tolerate a missing configValidator map, as when upgrading with --reuse-values from a release that predates it. */}}
+{{- $cv := .Values.configValidator | default dict }}
+{{- if $cv.enabled }}
+{{- $cvImage := $cv.image | default dict }}
+{{- range $collectorName := include "collectors.list.enabled" $ | fromYamlArray }}
+{{- $values := dict "Values" $.Values "Chart" $.Chart "Files" $.Files "Release" $.Release "Subcharts" $.Subcharts "Template" $.Template "Capabilities" $.Capabilities "collectorName" $collectorName }}
+{{- $collectorValues := include "collector.alloy.valuesWithUpstream" $values | fromYaml }}
+{{- $alloyConfig := include "collector.alloy.config" $values }}
+{{- /* Apply replaceComponent substitutions and trim trailing whitespace exactly as alloy-config.yaml does,
+       so the validated config matches the deployed config. Usage tracking is only needed for the
+       "unused replacement" validation in alloy-config.yaml, so it is omitted here. */}}
+{{- range $replacement := $.Values.replaceComponent }}
+  {{- $alloyConfig = include "replaceComponent.apply" (dict "config" $alloyConfig "replacement" $replacement) }}
+{{- end }}
+{{- $alloyConfig = regexReplaceAll `[ \t]+(\r?\n)` $alloyConfig "\n" }}
+{{- /* Reserve room for the "-validate" suffix so it is never truncated away (which would collide with the collector's own
+       ConfigMap). Names that need shortening get a hash so distinct long collector names stay distinct. */}}
+{{- $fullname := include "collector.alloy.fullname" $values }}
+{{- $base := $fullname }}
+{{- if gt (len $fullname) 54 }}
+  {{- $base = printf "%s-%s" ($fullname | trunc 45 | trimSuffix "-") ($fullname | sha256sum | trunc 8) }}
+{{- end }}
+{{- $name := printf "%s-validate" $base }}
+{{- /* Image resolution: an explicit configValidator.image field wins, then the per-collector Alloy image, then the
+       Alloy version pinned by this chart's Alloy Operator. Registry, pull policy and pull secrets set on
+       configValidator.image win over global.image, which wins over the collector's own values.
+       The collector's own tag/digest is skipped when the validator sets a tag or digest (so an explicit tag is not
+       overridden by a collector digest), and for Windows collectors, whose Windows-only image tag cannot run on the
+       Linux node this hook pod lands on. `alloy validate` does not execute anything, so a Linux image validates a
+       Windows collector's config just as well. */}}
+{{- $isWindows := eq (dig "controller" "nodeSelector" "kubernetes.io/os" "" $collectorValues) "windows" }}
+{{- $useCollectorTag := not (or $cvImage.tag $cvImage.digest $isWindows) }}
+{{- $registry := coalesce $cvImage.registry (dig "image" "registry" "" $.Values.global) $collectorValues.image.registry }}
+{{- $repo := $cvImage.repository | default $collectorValues.image.repository }}
+{{- $digest := $cvImage.digest | default (ternary $collectorValues.image.digest "" $useCollectorTag) }}
+{{- $tag := $cvImage.tag | default (ternary $collectorValues.image.tag "" $useCollectorTag) }}
+{{- $imageRef := "" }}
+{{- if $digest }}
+  {{- $imageRef = printf "%s/%s@%s" $registry $repo $digest }}
+{{- else if $tag }}
+  {{- $imageRef = printf "%s/%s:%s" $registry $repo $tag }}
+{{- else }}
+  {{- $imageRef = printf "%s/%s:%s" $registry $repo (include "collector.alloy.pinnedImageTag" $) }}
+{{- end }}
+{{- $pullPolicy := coalesce $cvImage.pullPolicy (dig "image" "pullPolicy" "" $.Values.global) "IfNotPresent" }}
+{{- $pullSecrets := coalesce $cvImage.pullSecrets (dig "image" "pullSecrets" list $.Values.global) $collectorValues.image.pullSecrets }}
+{{- $stability := dig "alloy" "stabilityLevel" "generally-available" $collectorValues }}
+{{- /* Honor `runAsUser: null` as a request to drop the field entirely (Helm would otherwise render it as null). */}}
+{{- $securityContext := $cv.securityContext }}
+{{- if $securityContext }}
+  {{- if eq (dig "runAsUser" "unset" $securityContext) nil }}
+    {{- $securityContext = unset (deepCopy $securityContext) "runAsUser" }}
+  {{- end }}
+{{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ include "helper.namespace" $ }}
+  labels:
+    helm.sh/chart: {{ include "helper.chart" $ }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    {{- range $k, $v := $cv.extraLabels }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    {{- range $k, $v := $cv.extraAnnotations }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+data:
+  config.alloy: |{{ $alloyConfig | trim | nindent 4 }}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ include "helper.namespace" $ }}
+  labels:
+    helm.sh/chart: {{ include "helper.chart" $ }}
+    app.kubernetes.io/managed-by: {{ $.Release.Service }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    {{- range $k, $v := $cv.extraLabels }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+    {{- range $k, $v := $cv.podLabels }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    {{- range $k, $v := $cv.extraAnnotations }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+    {{- range $k, $v := $cv.podAnnotations }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+spec:
+  restartPolicy: Never
+  {{- with (dig "name" "" ($cv.serviceAccount | default dict)) }}
+  serviceAccountName: {{ . }}
+  {{- end }}
+  {{- with $cv.nodeSelector }}
+  nodeSelector:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with $cv.tolerations }}
+  tolerations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with $pullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  containers:
+    - name: alloy
+      image: {{ $imageRef | quote }}
+      {{- with $pullPolicy }}
+      imagePullPolicy: {{ . }}
+      {{- end }}
+      # Invoke alloy directly (no shell) so this works with distroless Alloy images. `alloy validate` loads the
+      # config and exits non-zero on any syntax or load error, without starting any components.
+      command:
+        - alloy
+      args:
+        - validate
+        - --stability.level={{ $stability }}
+        {{- /* Pass along the collector's feature flags (like community components), which change which components
+               are accepted. Its other flags are for `alloy run` and are not valid for `alloy validate`. */}}
+        {{- range (dig "alloy" "extraArgs" list $collectorValues) }}
+          {{- if hasPrefix "--feature." (toString .) }}
+        - {{ . | quote }}
+          {{- end }}
+        {{- end }}
+        {{- range $cv.extraArgs }}
+        - {{ . | quote }}
+        {{- end }}
+        - /etc/alloy/config.alloy
+      {{- with $securityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $cv.resources }}
+      resources:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumeMounts:
+        - name: config
+          mountPath: /etc/alloy
+  volumes:
+    - name: config
+      configMap:
+        name: {{ $name | quote }}
+{{- end }}
+{{- end }}
