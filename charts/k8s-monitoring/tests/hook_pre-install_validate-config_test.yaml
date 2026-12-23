@@ -123,6 +123,54 @@ tests:
           path: spec.containers[0].image
           pattern: "^my-registry\\.example\\.com/grafana/alloy:"
 
+  - it: should prefer configValidator.image registry, pull policy, and pull secrets over global.image
+    set:
+      configValidator:
+        enabled: true
+        image:
+          registry: validator.example.com
+          pullPolicy: Always
+          pullSecrets:
+            - name: validator-secret
+      global:
+        image:
+          registry: my-registry.example.com
+          pullPolicy: Never
+          pullSecrets:
+            - name: global-secret
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: spec.containers[0].image
+          pattern: "^validator\\.example\\.com/grafana/alloy:"
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].imagePullPolicy
+          value: Always
+      - documentIndex: 1
+        equal:
+          path: spec.imagePullSecrets[0].name
+          value: validator-secret
+
+  - it: should use global.image.pullPolicy when the validator sets none
+    set:
+      configValidator:
+        enabled: true
+      global:
+        image:
+          pullPolicy: Never
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].imagePullPolicy
+          value: Never
+
   - it: should propagate imagePullSecrets from global
     set:
       configValidator:

@@ -22,14 +22,15 @@
 {{- end }}
 {{- $name := printf "%s-validate" $base }}
 {{- /* Image resolution: an explicit configValidator.image field wins, then the per-collector Alloy image, then the
-       Alloy version pinned by this chart's Alloy Operator. global.image.registry/pullSecrets keep top precedence.
+       Alloy version pinned by this chart's Alloy Operator. Registry, pull policy and pull secrets set on
+       configValidator.image win over global.image, which wins over the collector's own values.
        The collector's own tag/digest is skipped when the validator sets a tag or digest (so an explicit tag is not
        overridden by a collector digest), and for Windows collectors, whose Windows-only image tag cannot run on the
        Linux node this hook pod lands on. `alloy validate` does not execute anything, so a Linux image validates a
        Windows collector's config just as well. */}}
 {{- $isWindows := eq (dig "controller" "nodeSelector" "kubernetes.io/os" "" $collectorValues) "windows" }}
 {{- $useCollectorTag := not (or $cvImage.tag $cvImage.digest $isWindows) }}
-{{- $registry := coalesce (dig "image" "registry" "" $.Values.global) $cvImage.registry $collectorValues.image.registry }}
+{{- $registry := coalesce $cvImage.registry (dig "image" "registry" "" $.Values.global) $collectorValues.image.registry }}
 {{- $repo := $cvImage.repository | default $collectorValues.image.repository }}
 {{- $digest := $cvImage.digest | default (ternary $collectorValues.image.digest "" $useCollectorTag) }}
 {{- $tag := $cvImage.tag | default (ternary $collectorValues.image.tag "" $useCollectorTag) }}
@@ -41,8 +42,8 @@
 {{- else }}
   {{- $imageRef = printf "%s/%s:%s" $registry $repo (include "collector.alloy.pinnedImageTag" $) }}
 {{- end }}
-{{- $pullPolicy := (dig "image" "pullPolicy" "" $.Values.global) | default $cvImage.pullPolicy }}
-{{- $pullSecrets := coalesce (dig "image" "pullSecrets" list $.Values.global) $cvImage.pullSecrets $collectorValues.image.pullSecrets }}
+{{- $pullPolicy := coalesce $cvImage.pullPolicy (dig "image" "pullPolicy" "" $.Values.global) "IfNotPresent" }}
+{{- $pullSecrets := coalesce $cvImage.pullSecrets (dig "image" "pullSecrets" list $.Values.global) $collectorValues.image.pullSecrets }}
 {{- $stability := dig "alloy" "stabilityLevel" "generally-available" $collectorValues }}
 {{- /* Honor `runAsUser: null` as a request to drop the field entirely (Helm would otherwise render it as null). */}}
 {{- $securityContext := $cv.securityContext }}

@@ -284,7 +284,7 @@ details:
 | configValidator.extraAnnotations | object | `{}` | Extra annotations added to both the validator pod and its ConfigMap. |
 | configValidator.extraArgs | list | `[]` | Extra arguments passed to `alloy validate`. |
 | configValidator.extraLabels | object | `{}` | Extra labels added to both the validator pod and its ConfigMap. |
-| configValidator.image | object | `{"digest":"","pullPolicy":"IfNotPresent","pullSecrets":[],"registry":"","repository":"","tag":""}` | The image used to validate the generated Alloy config. Each field is optional; when empty it falls back to the per-collector Alloy image, and finally to the Alloy version pinned by this chart's Alloy Operator. |
+| configValidator.image | object | `{"digest":"","pullPolicy":"","pullSecrets":[],"registry":"","repository":"","tag":""}` | The image used to validate the generated Alloy config. Each field is optional; when empty it falls back to the per-collector Alloy image, and finally to the Alloy version pinned by this chart's Alloy Operator. |
 | configValidator.nodeSelector | object | `{}` | Node selector applied to the validator pod. |
 | configValidator.podAnnotations | object | `{}` | Annotations to apply to the validator pod. |
 | configValidator.podLabels | object | `{"linkerd.io/inject":"disabled","sidecar.istio.io/inject":"false"}` | Labels to apply to the validator pod. Service mesh sidecar injection is disabled by default so the short-lived hook pod can run to completion. |
@@ -516,7 +516,7 @@ details:
 | collectorCommon.alloy | object | `{}` |  |
 | collectors | object | `{}` |  |
 | configValidator.image.digest | string | `""` | Config validator image digest. When set, takes precedence over the tag. |
-| configValidator.image.pullPolicy | string | `"IfNotPresent"` | Config validator image pull policy. |
+| configValidator.image.pullPolicy | string | `""` | Config validator image pull policy. When empty, uses `global.image.pullPolicy`, then `IfNotPresent`. |
 | configValidator.image.pullSecrets | list | `[]` | Config validator image pull secrets. When empty, uses `global.image.pullSecrets`, then the collector's. |
 | configValidator.image.registry | string | `""` | Config validator image registry. When empty, uses `global.image.registry`, then the collector's Alloy registry. |
 | configValidator.image.repository | string | `""` | Config validator image repository. When empty, uses the collector's Alloy image repository (`grafana/alloy`). |
