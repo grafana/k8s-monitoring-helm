@@ -25,7 +25,8 @@ Alloy Operator. `alloy validate` writes nothing to disk, so a restrictive `secur
 Because `alloy validate` runs nothing, Windows collectors are validated with the Linux Alloy image, so the pod needs no
 Windows node. A collector's `--feature.*` flags in `alloy.extraArgs` (such as community components) are passed to
 `alloy validate`; its other flags are for `alloy run` and are not. `alloy validate` also fails on deprecated functions
-that `alloy run` only warns about.
+(such as `env()` or `nonsensitive()`) in your own `extraConfig`, which `alloy run` only warns about. The chart's own
+generated config does not use them.
 
 Steps:
 
