@@ -22,6 +22,11 @@ image is not set, it defaults to the per-collector Alloy image, then to the Allo
 Alloy Operator. `alloy validate` writes nothing to disk, so a restrictive `securityContext` (for example
 `readOnlyRootFilesystem: true`) works.
 
+Because `alloy validate` runs nothing, Windows collectors are validated with the Linux Alloy image, so the pod needs no
+Windows node. A collector's `--feature.*` flags in `alloy.extraArgs` (such as community components) are passed to
+`alloy validate`; its other flags are for `alloy run` and are not. `alloy validate` also fails on deprecated functions
+that `alloy run` only warns about.
+
 Steps:
 
 1.  Renders one `ConfigMap` and one `Pod` per enabled collector with the `pre-install,pre-upgrade` hook annotations.

@@ -1,5 +1,7 @@
-{{- if .Values.configValidator.enabled }}
-{{- $cv := .Values.configValidator }}
+{{- /* Tolerate a missing configValidator map, as when upgrading with --reuse-values from a release that predates it. */}}
+{{- $cv := .Values.configValidator | default dict }}
+{{- if $cv.enabled }}
+{{- $cvImage := $cv.image | default dict }}
 {{- range $collectorName := include "collectors.list.enabled" $ | fromYamlArray }}
 {{- $values := dict "Values" $.Values "Chart" $.Chart "Files" $.Files "Release" $.Release "Subcharts" $.Subcharts "Template" $.Template "Capabilities" $.Capabilities "collectorName" $collectorName }}
 {{- $collectorValues := include "collector.alloy.valuesWithUpstream" $values | fromYaml }}
@@ -11,13 +13,26 @@
   {{- $alloyConfig = include "replaceComponent.apply" (dict "config" $alloyConfig "replacement" $replacement) }}
 {{- end }}
 {{- $alloyConfig = regexReplaceAll `[ \t]+(\r?\n)` $alloyConfig "\n" }}
-{{- $name := printf "%s-validate" (include "collector.alloy.fullname" $values) | trunc 63 | trimSuffix "-" }}
+{{- /* Reserve room for the "-validate" suffix so it is never truncated away (which would collide with the collector's own
+       ConfigMap). Names that need shortening get a hash so distinct long collector names stay distinct. */}}
+{{- $fullname := include "collector.alloy.fullname" $values }}
+{{- $base := $fullname }}
+{{- if gt (len $fullname) 54 }}
+  {{- $base = printf "%s-%s" ($fullname | trunc 45 | trimSuffix "-") ($fullname | sha256sum | trunc 8) }}
+{{- end }}
+{{- $name := printf "%s-validate" $base }}
 {{- /* Image resolution: an explicit configValidator.image field wins, then the per-collector Alloy image, then the
-       Alloy version pinned by this chart's Alloy Operator. global.image.registry/pullSecrets keep top precedence. */}}
-{{- $registry := coalesce (dig "image" "registry" "" $.Values.global) $cv.image.registry $collectorValues.image.registry }}
-{{- $repo := $cv.image.repository | default $collectorValues.image.repository }}
-{{- $digest := $cv.image.digest | default $collectorValues.image.digest }}
-{{- $tag := $cv.image.tag | default $collectorValues.image.tag }}
+       Alloy version pinned by this chart's Alloy Operator. global.image.registry/pullSecrets keep top precedence.
+       The collector's own tag/digest is skipped when the validator sets a tag or digest (so an explicit tag is not
+       overridden by a collector digest), and for Windows collectors, whose Windows-only image tag cannot run on the
+       Linux node this hook pod lands on. `alloy validate` does not execute anything, so a Linux image validates a
+       Windows collector's config just as well. */}}
+{{- $isWindows := eq (dig "controller" "nodeSelector" "kubernetes.io/os" "" $collectorValues) "windows" }}
+{{- $useCollectorTag := not (or $cvImage.tag $cvImage.digest $isWindows) }}
+{{- $registry := coalesce (dig "image" "registry" "" $.Values.global) $cvImage.registry $collectorValues.image.registry }}
+{{- $repo := $cvImage.repository | default $collectorValues.image.repository }}
+{{- $digest := $cvImage.digest | default (ternary $collectorValues.image.digest "" $useCollectorTag) }}
+{{- $tag := $cvImage.tag | default (ternary $collectorValues.image.tag "" $useCollectorTag) }}
 {{- $imageRef := "" }}
 {{- if $digest }}
   {{- $imageRef = printf "%s/%s@%s" $registry $repo $digest }}
@@ -26,8 +41,8 @@
 {{- else }}
   {{- $imageRef = printf "%s/%s:%s" $registry $repo (include "collector.alloy.pinnedImageTag" $) }}
 {{- end }}
-{{- $pullPolicy := (dig "image" "pullPolicy" "" $.Values.global) | default $cv.image.pullPolicy }}
-{{- $pullSecrets := coalesce (dig "image" "pullSecrets" list $.Values.global) $cv.image.pullSecrets $collectorValues.image.pullSecrets }}
+{{- $pullPolicy := (dig "image" "pullPolicy" "" $.Values.global) | default $cvImage.pullPolicy }}
+{{- $pullSecrets := coalesce (dig "image" "pullSecrets" list $.Values.global) $cvImage.pullSecrets $collectorValues.image.pullSecrets }}
 {{- $stability := dig "alloy" "stabilityLevel" "generally-available" $collectorValues }}
 {{- /* Honor `runAsUser: null` as a request to drop the field entirely (Helm would otherwise render it as null). */}}
 {{- $securityContext := $cv.securityContext }}
@@ -86,7 +101,7 @@ metadata:
     {{- end }}
 spec:
   restartPolicy: Never
-  {{- with $cv.serviceAccount.name }}
+  {{- with (dig "name" "" ($cv.serviceAccount | default dict)) }}
   serviceAccountName: {{ . }}
   {{- end }}
   {{- with $cv.nodeSelector }}
@@ -114,6 +129,13 @@ spec:
       args:
         - validate
         - --stability.level={{ $stability }}
+        {{- /* Pass along the collector's feature flags (like community components), which change which components
+               are accepted. Its other flags are for `alloy run` and are not valid for `alloy validate`. */}}
+        {{- range (dig "alloy" "extraArgs" list $collectorValues) }}
+          {{- if hasPrefix "--feature." (toString .) }}
+        - {{ . | quote }}
+          {{- end }}
+        {{- end }}
         {{- range $cv.extraArgs }}
         - {{ . | quote }}
         {{- end }}

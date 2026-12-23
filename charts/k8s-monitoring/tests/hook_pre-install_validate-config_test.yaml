@@ -354,6 +354,93 @@ tests:
         notExists:
           path: spec.containers[0].env
 
+  - it: should use the Linux image for a Windows collector, since validate does not run anything
+    set:
+      configValidator:
+        enabled: true
+      collectors:
+        alloy-windows:
+          presets: [windows]
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].image
+          value: docker.io/grafana/alloy:v1.23.0
+      - documentIndex: 1
+        notExists:
+          path: spec.nodeSelector
+
+  - it: should let configValidator.image.tag override a digest pinned on the collector
+    set:
+      configValidator:
+        enabled: true
+        image:
+          tag: v1.20.0
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+          image:
+            digest: sha256:deadbeef
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].image
+          value: docker.io/grafana/alloy:v1.20.0
+
+  - it: should keep the -validate suffix and stay unique for very long collector names
+    set:
+      configValidator:
+        enabled: true
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+          fullnameOverride: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    asserts:
+      - documentIndex: 1
+        matchRegex:
+          path: metadata.name
+          pattern: -[0-9a-f]{8}-validate$
+      - documentIndex: 1
+        notEqual:
+          path: metadata.name
+          value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      - documentIndex: 1
+        matchRegex:
+          path: metadata.name
+          pattern: ^.{63}$
+
+  - it: should not fail when the configValidator values are missing (upgrade with reused values)
+    set:
+      configValidator: null
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should pass only the collector's feature flags through to alloy validate
+    set:
+      configValidator:
+        enabled: true
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+          alloy:
+            extraArgs:
+              - --feature.community-components.enabled
+              - --server.http.listen-addr=0.0.0.0:12345
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].args
+          value:
+            - validate
+            - --stability.level=generally-available
+            - --feature.community-components.enabled
+            - /etc/alloy/config.alloy
+
   - it: snapshot of the rendered Pod spec
     set:
       configValidator:
