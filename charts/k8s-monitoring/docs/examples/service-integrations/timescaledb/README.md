@@ -48,7 +48,7 @@ collectors:
         metrics_path    = "/metrics"
 
         basic_auth {
-          username = nonsensitive(remote.kubernetes.secret.timescale_db.data["username"])
+          username = convert.nonsensitive(remote.kubernetes.secret.timescale_db.data["username"])
           password = remote.kubernetes.secret.timescale_db.data["password"]
         }
 

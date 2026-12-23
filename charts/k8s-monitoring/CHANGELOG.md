@@ -4,6 +4,7 @@
 
 *   Cluster Metrics: in `eks-proxy` mode, scrape each EKS API server instance individually, so `kube_pod_resource_request` and `kube_pod_resource_limit` are no longer intermittently missing. The `instance` label on these series is now the API server address. (#3286) (@petewall)
 *   Update Node Exporter to 6.0.1 (@petewall)
+*   Replace the deprecated `env()` and `nonsensitive()` Alloy functions with `sys.env()` and `convert.nonsensitive()` in example values and docs, so the examples pass `alloy validate`. `make lint-alloy` now runs `alloy validate` as well. (#3325) (@petewall)
 
 ## 4.6.4
 

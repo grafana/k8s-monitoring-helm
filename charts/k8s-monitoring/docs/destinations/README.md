@@ -45,7 +45,7 @@ destinations:
       type: basic
       username: "my-username"
       password: "my-password"
-      tenantIdFrom: env("LOKI_TENANT_ID")
+      tenantIdFrom: sys.env("LOKI_TENANT_ID")
 
   otlpGateway:
     type: otlp

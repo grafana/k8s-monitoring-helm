@@ -30,7 +30,7 @@ destinations:
     extraLabels:
       site: lab2
     extraLabelsFrom:
-      region: env("REGION")
+      region: sys.env("REGION")
     metricProcessingRules: |-
       write_relabel_config {
         source_labels = ["__name__"]
@@ -44,7 +44,7 @@ destinations:
     extraLabels:
       site: lab2
     extraLabelsFrom:
-      region: env("REGION")
+      region: sys.env("REGION")
 
 clusterMetrics:
   enabled: true
@@ -126,7 +126,7 @@ podLogsViaLoki:
     site: lab2
 
   staticLabelsFrom:
-    color: env("COLOR")
+    color: sys.env("COLOR")
 
 collectors:
   alloy-metrics:
