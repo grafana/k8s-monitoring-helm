@@ -185,6 +185,7 @@ details:
 |  | clusterEvents(feature-cluster-events) | 1.0.0 |
 |  | clusterMetrics(feature-cluster-metrics) | 1.0.0 |
 |  | costMetrics(feature-cost-metrics) | 1.0.0 |
+|  | databaseObservability(feature-database-observability) | 1.0.0 |
 |  | hostMetrics(feature-host-metrics) | 1.0.0 |
 |  | integrations(feature-integrations) | 1.0.0 |
 |  | kubernetesManifests(feature-kubernetes-manifests) | 1.0.0 |
@@ -290,6 +291,15 @@ details:
 |-----|------|---------|-------------|
 | dataProcessors | object | `{}` | Optional processors that sit between features and destinations. A feature can opt in by listing a processor under its `dataProcessors:` key. Data from that feature flows through the processor's pipeline before reaching its destinations. See the [data processors documentation](https://github.com/grafana/k8s-monitoring-helm/blob/main/charts/k8s-monitoring/docs/dataProcessors/README.md). |
 
+### Features - Database Observability
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| databaseObservability | object | Disabled | Database Observability gathers query-level observability data from databases, such as SQL Server. **Experimental**: This feature is subject to change and may be altered or removed in a future release. Requires a destination that supports metrics and logs. To see the valid options, please see the [Database Observability documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-database-observability). |
+| databaseObservability.dataProcessors | list | `[]` | Optional chain of processors to run before delivering data to destinations. Each entry is a key from the top-level `dataProcessors:` map. |
+| databaseObservability.destinations | list | `[]` | The destinations where Database Observability metrics and logs will be sent. If empty, all metrics-capable and logs-capable destinations will be used. |
+| databaseObservability.enabled | bool | `false` | Enable Database Observability. Requires at least one database to be defined. |
+
 ### Destinations
 
 | Key | Type | Default | Description |
@@ -320,6 +330,7 @@ details:
 | global.nativeHistogramBucketLimit | int | `0` | If a native histogram has more buckets than this, buckets will be merged to stay within the limit. Disabled when set to zero. |
 | global.nativeHistogramMinBucketFactor | float | `0` | If the growth factor from one native histogram bucket to the next is smaller than this, buckets will be merged. Disabled when set to zero. |
 | global.platform | string | `""` | The specific platform for this cluster. Will enable compatibility for some platforms. Supported options: (empty) or "openshift". |
+| global.sampleLimit | string | `nil` | The maximum number of samples allowed per scrape target. If a scrape returns more samples than this, the entire scrape is treated as failed (`up == 0`). If unset, no limit is applied. Can be overridden per feature or source with `sampleLimit`. |
 | global.scrapeClassicHistograms | bool | `false` | Whether to scrape a classic histogram that’s also exposed as a native histogram. |
 | global.scrapeInterval | string | `"60s"` | How frequently to scrape metrics. |
 | global.scrapeNativeHistograms | bool | `false` | Whether to scrape native histograms. |
@@ -342,6 +353,7 @@ details:
 | integrations | object | No integrations enabled | Service Integrations enables gathering telemetry data for common services and applications deployed to Kubernetes. To see the valid options, please see the [Service Integrations documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-integrations). |
 | integrations.dataProcessors | list | `[]` | Optional chain of processors to run before delivering data to destinations. Each entry is a key from the top-level `dataProcessors:` map. |
 | integrations.destinations | list | `[]` | The destinations where integration metrics will be sent. If empty, all metrics-capable destinations will be used. |
+| integrations.logs.logSourceFeature | string | `""` | Which pod logs feature gathers the logs for integrations that parse pod logs (for example, Loki or Grafana with `logs.enabled`). One of `podLogsViaLoki` or `podLogsViaKubernetesApi`. Each integration instance can override this with its own `logs.logSourceFeature`. If empty, the single enabled feature is used. Required when both features are enabled, either here or on each instance. |
 
 ### Features - Kubernetes Manifests
 

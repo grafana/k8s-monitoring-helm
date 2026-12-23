@@ -131,16 +131,23 @@ declare "pod_logs_via_loki" {
       target_label = "__path__"
     }
     rule {
-      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_instance"]
+      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
       separator = ";"
-      regex = "(?:test-database)"
+      regex = "(?:sqlserver)"
       target_label = "integration"
-      replacement = "postgresql"
+      replacement = "sqlserver"
     }
     rule {
-      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_instance"]
+      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
       separator = ";"
-      regex = "(?:test-database)"
+      regex = "(?:sqlserver)"
+      target_label = "job"
+      replacement = "integration/sqlserver"
+    }
+    rule {
+      source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+      separator = ";"
+      regex = "(?:sqlserver)"
       target_label = "instance"
       replacement = "test-database"
     }
@@ -152,7 +159,7 @@ declare "pod_logs_via_loki" {
 
   loki.source.file "pod_logs" {
     targets    = local.file_match.pod_logs.targets
-    tail_from_end = false
+    tail_from_end = true
     forward_to = [loki.process.pod_logs.receiver]
   } // loki.source.file "pod_logs"
 
@@ -202,15 +209,9 @@ declare "pod_logs_via_loki" {
         "service_instance_id" = "service_instance_id",
       }
     }
-    // Integration: postgresql
+    // Integration: SQL Server
     stage.match {
-      selector = "{integration=\"postgresql\"}"
-
-      stage.static_labels {
-        values = {
-          job = "integrations/postgresql",
-        }
-      }
+      selector = "{integration=\"sqlserver\"}"
 
       stage.label_drop {
         values = ["integration"]
@@ -252,8 +253,8 @@ loki.write "localloki" {
     max_backoff_retries = "10"
   }
   external_labels = {
-    "cluster" = "db-o11y-postgresql-test-cluster",
-    "k8s_cluster_name" = "db-o11y-postgresql-test-cluster",
+    "cluster" = "sqlserver-integration-test-cluster",
+    "k8s_cluster_name" = "sqlserver-integration-test-cluster",
   }
 } // loki.write "localloki"
 

@@ -297,6 +297,31 @@
             "type": "object",
             "$ref": "#/definitions/dataProcessor-map"
         },
+        "databaseObservability": {
+            "type": "object",
+            "properties": {
+                "collector": {
+                    "type": "string"
+                },
+                "dataProcessors": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "destinations": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "enabled": {
+                    "type": "boolean"
+                }
+            }
+        },
         "destinations": {
             "$ref": "#/definitions/destination-map"
         },
@@ -369,6 +394,13 @@
                         "openshift"
                     ]
                 },
+                "sampleLimit": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0
+                },
                 "scrapeClassicHistograms": {
                     "type": "boolean"
                 },
@@ -432,6 +464,14 @@
                     "uniqueItems": true,
                     "items": {
                         "type": "string"
+                    }
+                },
+                "logs": {
+                    "type": "object",
+                    "properties": {
+                        "logSourceFeature": {
+                            "type": "string"
+                        }
                     }
                 }
             }

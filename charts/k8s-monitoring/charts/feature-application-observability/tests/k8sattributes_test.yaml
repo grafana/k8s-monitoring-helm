@@ -37,3 +37,32 @@ tests:
           of: ConfigMap
       - matchSnapshot:
           path: data["module.alloy"]
+
+  - it: can set the pod delete grace period
+    set:
+      testing: {enabled: true}
+      processors:
+        k8sattributes:
+          podDeleteGracePeriod: 5s
+      receivers:
+        zipkin:
+          enabled: true
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'pod_delete_grace_period = "5s"'
+      - matchSnapshot:
+          path: data["module.alloy"]
+
+  - it: does not set the pod delete grace period by default
+    set:
+      testing: {enabled: true}
+      receivers:
+        zipkin:
+          enabled: true
+    asserts:
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: 'pod_delete_grace_period'

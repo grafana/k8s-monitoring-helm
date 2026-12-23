@@ -1,0 +1,99 @@
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces
+suite: Feature - Cluster Metrics - Sample Limit
+templates:
+  - test/configmap.yaml
+tests:
+  - it: does not set sample_limit by default
+    set:
+      testing: {enabled: true, telemetryServices: {kube-state-metrics: {deploy: true}}}
+    asserts:
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: sample_limit
+
+  - it: applies global.sampleLimit to every scrape
+    set:
+      testing: {enabled: true, telemetryServices: {kube-state-metrics: {deploy: true}}}
+      global:
+        sampleLimit: 5000
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'prometheus.scrape "kube_state_metrics" \{[^}]*sample_limit = 5000'
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'prometheus.scrape "cadvisor" \{[^}]*sample_limit = 5000'
+
+  - it: lets a source override the global limit
+    set:
+      testing: {enabled: true, telemetryServices: {kube-state-metrics: {deploy: true}}}
+      global:
+        sampleLimit: 5000
+      kube-state-metrics:
+        sampleLimit: 200000
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'prometheus.scrape "kube_state_metrics" \{[^}]*sample_limit = 200000'
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'prometheus.scrape "cadvisor" \{[^}]*sample_limit = 5000'
+
+  - it: accepts a limit on the kube-controller-manager source
+    set:
+      testing: {enabled: true, telemetryServices: {kube-state-metrics: {deploy: true}}}
+      controlPlane: {enabled: true}
+      kubeControllerManager:
+        sampleLimit: 42
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'sample_limit = 42'
+
+  - it: treats 0 on a source as no limit even when a global limit is set
+    set:
+      testing: {enabled: true, telemetryServices: {kube-state-metrics: {deploy: true}}}
+      global:
+        sampleLimit: 5000
+      kube-state-metrics:
+        sampleLimit: 0
+    asserts:
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: 'prometheus.scrape "kube_state_metrics" \{[^}]*sample_limit'
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'prometheus.scrape "cadvisor" \{[^}]*sample_limit = 5000'
+
+  - it: treats a global 0 as no limit but still honors a source limit
+    set:
+      testing: {enabled: true, telemetryServices: {kube-state-metrics: {deploy: true}}}
+      global:
+        sampleLimit: 0
+      kube-state-metrics:
+        sampleLimit: 200000
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'prometheus.scrape "kube_state_metrics" \{[^}]*sample_limit = 200000'
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: 'prometheus.scrape "cadvisor" \{[^}]*sample_limit'
+
+  - it: renders large limits as plain integers
+    set:
+      testing: {enabled: true, telemetryServices: {kube-state-metrics: {deploy: true}}}
+      global:
+        sampleLimit: 10000000
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: 'sample_limit = 10000000'
+
+  - it: rejects a negative limit
+    set:
+      testing: {enabled: true, telemetryServices: {kube-state-metrics: {deploy: true}}}
+      global:
+        sampleLimit: -1
+    asserts:
+      - failedTemplate: {}
