@@ -59,8 +59,7 @@ lint_alloy_file() {
     stability_level=public-preview
   fi
 
-  # `alloy validate` parses and loads the config without running it. Unlike `alloy run`, it also fails on
-  # deprecated stdlib functions (e.g. env() and nonsensitive()), which is what the config validator hook uses.
+  # `alloy validate` parses and loads the config without running it.
   local validate_code=0
   local validate_output=""
   # make sure the file is not empty, otherwise there is nothing to validate
