@@ -16,7 +16,7 @@ aborted on any syntax or load error. Alloy is invoked directly rather than throu
 work.
 
 The `ConfigMap` is also deleted when validation fails (`hook-failed`), because the config can embed credentials.
-The `Pod` is kept after a failure so you can read its logs.
+The `Pod` is kept when validation fails, so you can read its logs.
 
 This hook is opt-in. Enable it with `configValidator.enabled: true`. The validator image and pod settings
 (`configValidator.image`, `podLabels`, `podAnnotations`, `securityContext`, `resources`, `nodeSelector`,
