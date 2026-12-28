@@ -15,8 +15,9 @@ are applied. For every enabled collector it creates a hook-annotated `ConfigMap`
 aborted on any syntax or load error. Alloy is invoked directly rather than through a shell, so distroless Alloy images
 work.
 
-The `ConfigMap` is also deleted when validation fails (`hook-failed`), because the config can embed credentials.
-The `Pod` is kept when validation fails, so you can read its logs.
+When validation fails, the `Pod` is kept so you can read its logs. The `ConfigMap` holds the config, which can embed
+credentials. With Helm 3.19 or later (including Helm 4), Helm deletes it when validation fails. Older Helm versions
+leave it until the next install or upgrade replaces it, so delete it by hand if that matters.
 
 This hook is opt-in. Enable it with `configValidator.enabled: true`. The validator image and pod settings
 (`configValidator.image`, `podLabels`, `podAnnotations`, `securityContext`, `resources`, `nodeSelector`,

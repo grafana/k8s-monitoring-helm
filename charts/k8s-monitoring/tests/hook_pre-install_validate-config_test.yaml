@@ -354,7 +354,7 @@ tests:
           path: spec.containers[0].securityContext.runAsNonRoot
           value: true
 
-  - it: should delete the ConfigMap on failure but keep the failed Pod for its logs
+  - it: should keep the failed Pod for its logs and leave ConfigMap cleanup to hook-succeeded
     set:
       configValidator:
         enabled: true
@@ -365,7 +365,7 @@ tests:
       - documentIndex: 0
         equal:
           path: metadata.annotations["helm.sh/hook-delete-policy"]
-          value: before-hook-creation,hook-succeeded,hook-failed
+          value: before-hook-creation,hook-succeeded
       - documentIndex: 1
         equal:
           path: metadata.annotations["helm.sh/hook-delete-policy"]

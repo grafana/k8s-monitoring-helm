@@ -68,9 +68,11 @@ metadata:
   annotations:
     helm.sh/hook: pre-install,pre-upgrade
     helm.sh/hook-weight: "-5"
-    {{- /* hook-failed too: the config can embed credentials (secret.embed), so it must not outlive a failed install. The Pod
-           keeps no config and is retained on failure so its logs can be read. */}}
-    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded,hook-failed
+    {{- /* hook-failed would have no effect here: Helm applies it only to the hook that failed (the Pod). The config can
+           embed credentials (secret.embed). Helm 3.19+ and 4 still delete this ConfigMap when the Pod fails, because
+           they apply hook-succeeded to the hooks that already succeeded. Older Helm leaves it until the next
+           install or upgrade replaces it (before-hook-creation). */}}
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
     {{- range $k, $v := $cv.extraAnnotations }}
     {{ $k }}: {{ $v | quote }}
     {{- end }}
