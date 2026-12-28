@@ -131,8 +131,9 @@ jobs:
           if [ -f "${TEST_DIRECTORY}/Makefile" ]; then
             make -C "${TEST_DIRECTORY}" clean all
           fi
-          if [ "${CONFIG_VALIDATOR}" == "true" ]; then
-            source/scripts/enable-config-validator.sh "${TEST_DIRECTORY}"
+          # Only for Helm subjects deployed from this checkout (not upgrade tests, which start from a published chart).
+          if [ "${CONFIG_VALIDATOR}" == "true" ] && [ "$(yq '.subject.type // "helm"' "${TEST_DIRECTORY}/test-plan.yaml")" == "helm" ] && [ -n "$(yq '.subject.path // ""' "${TEST_DIRECTORY}/test-plan.yaml")" ]; then
+            yq -i '.subject.set += [{"key": "configValidator.enabled", "value": "true"}]' "${TEST_DIRECTORY}/test-plan.yaml"
           fi
           helm-chart-toolbox/tools/helm-test/helm-test "${TEST_DIRECTORY}"
         env:
