@@ -49,6 +49,9 @@ prometheus.scrape "cadvisor" {
   scrape_classic_histograms = {{ .Values.global.scrapeClassicHistograms }}
   scrape_native_histograms = {{ .Values.global.scrapeNativeHistograms }}
   convert_classic_histograms_to_nhcb = {{ .Values.global.convertClassicHistogramsToNhcb }}
+{{- if .Values.cadvisor.trackTimestampsStaleness }}
+  track_timestamps_staleness = true
+{{- end }}
   bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 
   tls_config {

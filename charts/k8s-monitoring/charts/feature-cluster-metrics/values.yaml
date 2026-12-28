@@ -142,6 +142,13 @@ kubeletResource:
   # @section -- Kubelet Resources
   jobLabel: "integrations/kubernetes/resources"
 
+  # -- Mark metrics as stale as soon as they are no longer present in the scrape, even if they have an explicit timestamp.
+  # Without this, Alloy never releases the memory it uses to track those metrics, which matters on clusters where Pods are
+  # frequently replaced.
+  # ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.scrape/#arguments))
+  # @section -- Kubelet Resources
+  trackTimestampsStaleness: false
+
   # -- Rule blocks to be added to the discovery.relabel component for Kubelet resources.
   # These relabeling rules are applied pre-scrape against the targets from service discovery.
   # Before the scrape, any remaining target labels that start with `__` (i.e. `__meta_kubernetes*`) are dropped.
@@ -273,6 +280,13 @@ cadvisor:
   # -- The value for the job label.
   # @section -- cAdvisor
   jobLabel: "integrations/kubernetes/cadvisor"
+
+  # -- Mark metrics as stale as soon as they are no longer present in the scrape, even if they have an explicit timestamp.
+  # Without this, Alloy never releases the memory it uses to track those metrics, which matters on clusters where Pods are
+  # frequently replaced.
+  # ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.scrape/#arguments))
+  # @section -- cAdvisor
+  trackTimestampsStaleness: false
 
   # -- Rule blocks to be added to the discovery.relabel component for cAdvisor.
   # These relabeling rules are applied pre-scrape against the targets from service discovery.
