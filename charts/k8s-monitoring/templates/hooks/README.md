@@ -15,6 +15,9 @@ are applied. For every enabled collector it creates a hook-annotated `ConfigMap`
 aborted on any syntax or load error. Alloy is invoked directly rather than through a shell, so distroless Alloy images
 work.
 
+The `ConfigMap` is also deleted when validation fails (`hook-failed`), because the config can embed credentials.
+The `Pod` is kept after a failure so you can read its logs.
+
 This hook is opt-in. Enable it with `configValidator.enabled: true`. The validator image and pod settings
 (`configValidator.image`, `podLabels`, `podAnnotations`, `securityContext`, `resources`, `nodeSelector`,
 `tolerations`, `serviceAccount`, `extraArgs`) can be set explicitly, mirroring the Alloy Operator hooks. When the

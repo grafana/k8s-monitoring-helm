@@ -354,6 +354,23 @@ tests:
           path: spec.containers[0].securityContext.runAsNonRoot
           value: true
 
+  - it: should delete the ConfigMap on failure but keep the failed Pod for its logs
+    set:
+      configValidator:
+        enabled: true
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+    asserts:
+      - documentIndex: 0
+        equal:
+          path: metadata.annotations["helm.sh/hook-delete-policy"]
+          value: before-hook-creation,hook-succeeded,hook-failed
+      - documentIndex: 1
+        equal:
+          path: metadata.annotations["helm.sh/hook-delete-policy"]
+          value: before-hook-creation,hook-succeeded
+
   - it: should apply podLabels and podAnnotations to the Pod but not the ConfigMap
     set:
       configValidator:
