@@ -5,14 +5,8 @@
 {{- range $collectorName := include "collectors.list.enabled" $ | fromYamlArray }}
 {{- $values := dict "Values" $.Values "Chart" $.Chart "Files" $.Files "Release" $.Release "Subcharts" $.Subcharts "Template" $.Template "Capabilities" $.Capabilities "collectorName" $collectorName }}
 {{- $collectorValues := include "collector.alloy.valuesWithUpstream" $values | fromYaml }}
-{{- $alloyConfig := include "collector.alloy.config" $values }}
-{{- /* Apply replaceComponent substitutions and trim trailing whitespace exactly as alloy-config.yaml does,
-       so the validated config matches the deployed config. Usage tracking is only needed for the
-       "unused replacement" validation in alloy-config.yaml, so it is omitted here. */}}
-{{- range $replacement := $.Values.replaceComponent }}
-  {{- $alloyConfig = include "replaceComponent.apply" (dict "config" $alloyConfig "replacement" $replacement) }}
-{{- end }}
-{{- $alloyConfig = regexReplaceAll `[ \t]+(\r?\n)` $alloyConfig "\n" }}
+{{- /* The same final config alloy-config.yaml deploys (replacements applied, whitespace trimmed). */}}
+{{- $alloyConfig := (include "collector.alloy.finalConfig" $values | fromYaml).config }}
 {{- /* Reserve room for the "-validate" suffix so it is never truncated away (which would collide with the collector's own
        ConfigMap). Names that need shortening get a hash so distinct long collector names stay distinct. */}}
 {{- $fullname := include "collector.alloy.fullname" $values }}
@@ -106,6 +100,9 @@ metadata:
     {{- end }}
 spec:
   restartPolicy: Never
+  {{- with $cv.activeDeadlineSeconds }}
+  activeDeadlineSeconds: {{ . }}
+  {{- end }}
   {{- with (dig "name" "" ($cv.serviceAccount | default dict)) }}
   serviceAccountName: {{ . }}
   {{- end }}

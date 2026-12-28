@@ -381,3 +381,33 @@ app.kubernetes.io/instance: {{ include "collector.alloy.fullname" . }}
 {{- $alloyConfig = cat $alloyConfig (include "destinations.alloy.config" (deepCopy $ | merge (dict "destinationNames" ($destinationNames | uniq | sortAlpha))) | trim | nindent 0) }}
 {{- $alloyConfig }}
 {{- end }}
+
+{{- /*
+The final Alloy config for one collector, exactly as it is deployed: the assembled config with every
+replaceComponent entry applied in order and trailing whitespace removed. alloy-config.yaml and the config validator
+hook both use this, so the validated config cannot drift from the deployed one.
+Inputs: the same context as collector.alloy.config (top-level object plus collectorName).
+Output: YAML with `config` (the final config) and `matched` (the replaceComponent.key of every replacement that
+changed the config, used by alloy-config.yaml to report required replacements that never matched).
+*/}}
+{{- define "collector.alloy.finalConfig" -}}
+{{- /* Build each collector's config once per render and cache it, so every caller gets the identical result
+       and the (expensive) assembly is not repeated when the config validator hook is enabled. */}}
+{{- $cache := .Values.__collectorFinalConfigs | default dict }}
+{{- if not (hasKey $cache .collectorName) }}
+  {{- $alloyConfig := include "collector.alloy.config" . }}
+  {{- $matched := list }}
+  {{- range $replacement := .Values.replaceComponent }}
+    {{- $before := $alloyConfig }}
+    {{- $alloyConfig = include "replaceComponent.apply" (dict "config" $alloyConfig "replacement" $replacement) }}
+    {{- /* A changed config means the replacement matched; the marker apply inserts guarantees the change. */}}
+    {{- if ne $alloyConfig $before }}
+      {{- $matched = append $matched (include "replaceComponent.key" $replacement) }}
+    {{- end }}
+  {{- end }}
+  {{- $alloyConfig = regexReplaceAll `[ \t]+(\r?\n)` $alloyConfig "\n" }}
+  {{- $_ := set $cache .collectorName (dict "config" $alloyConfig "matched" $matched) }}
+  {{- $_ := set .Values "__collectorFinalConfigs" $cache }}
+{{- end }}
+{{- get $cache .collectorName | toYaml }}
+{{- end }}

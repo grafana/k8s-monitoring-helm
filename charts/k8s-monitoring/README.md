@@ -280,6 +280,7 @@ details:
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
+| configValidator.activeDeadlineSeconds | int | `180` | How long, in seconds, the validator pod may run (including pulling its image) before Kubernetes fails it. A pod that cannot pull its image or be scheduled then fails with a clear `DeadlineExceeded` reason, without waiting for Helm's own timeout. Set to `null` to remove the limit. |
 | configValidator.enabled | bool | `false` | Run the pre-install/pre-upgrade Alloy config validator. |
 | configValidator.extraAnnotations | object | `{}` | Extra annotations added to both the validator pod and its ConfigMap. |
 | configValidator.extraArgs | list | `[]` | Extra arguments passed to `alloy validate`. |

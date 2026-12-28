@@ -1,0 +1,31 @@
+---
+suite: Config validator hook does not change the deployed config
+templates:
+  - templates/alloy-config.yaml
+  - templates/hooks/pre-install_validate-config.yaml
+release:
+  name: k8smon
+tests:
+  # Building a collector's config more than once must not change it. Pod logs features once merged integration log
+  # rules into .Values in place, so enabling the validator (a second build) duplicated them in the deployed config.
+  - it: should not duplicate integration log rules in the deployed config when the validator is enabled
+    values:
+      - ../docs/examples/features/integrations/loki/values.yaml
+    set:
+      configValidator:
+        enabled: true
+    asserts:
+      - template: templates/alloy-config.yaml
+        documentSelector:
+          path: metadata.name
+          value: k8smon-alloy-logs
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: 'target_label = "integration"'
+      - template: templates/alloy-config.yaml
+        documentSelector:
+          path: metadata.name
+          value: k8smon-alloy-logs
+        notMatchRegex:
+          path: data["config.alloy"]
+          pattern: '(?s)target_label = "integration".*target_label = "integration"'

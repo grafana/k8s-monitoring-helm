@@ -15,6 +15,9 @@ are applied. For every enabled collector it creates a hook-annotated `ConfigMap`
 aborted on any syntax or load error. Alloy is invoked directly rather than through a shell, so distroless Alloy images
 work.
 
+The pod has an `activeDeadlineSeconds` (`configValidator.activeDeadlineSeconds`, 180 by default), so a pod that cannot
+pull its image or be scheduled fails with `DeadlineExceeded` and does not wait for Helm's timeout.
+
 When validation fails, the `Pod` is kept so you can read its logs. The `ConfigMap` holds the config, which can embed
 credentials. With Helm 3.19 or later (including Helm 4), Helm deletes it when validation fails. Older Helm versions
 leave it until the next install or upgrade replaces it, so delete it by hand if that matters.

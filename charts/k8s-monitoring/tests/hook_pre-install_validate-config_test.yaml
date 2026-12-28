@@ -371,6 +371,51 @@ tests:
           path: metadata.annotations["helm.sh/hook-delete-policy"]
           value: before-hook-creation,hook-succeeded
 
+  - it: should set a default activeDeadlineSeconds on the Pod
+    set:
+      configValidator:
+        enabled: true
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: spec.activeDeadlineSeconds
+          value: 180
+
+  - it: should allow removing activeDeadlineSeconds with null
+    set:
+      configValidator:
+        enabled: true
+        activeDeadlineSeconds: null
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        notExists:
+          path: spec.activeDeadlineSeconds
+
+  - it: should validate the config with replaceComponent applied, matching the deployed config
+    set:
+      configValidator:
+        enabled: true
+      collectors:
+        alloy-metrics:
+          extraConfig: |-
+            prometheus.exporter.self "example" {
+            } // prometheus.exporter.self "example"
+      replaceComponent:
+        - type: prometheus.exporter.self
+          name: example
+          content: "// replaced body"
+    asserts:
+      - documentIndex: 0
+        matchRegex:
+          path: data["config.alloy"]
+          pattern: "This component was replaced by the chart's `replaceComponent` setting\\.\\n// replaced body"
+
   - it: should apply podLabels and podAnnotations to the Pod but not the ConfigMap
     set:
       configValidator:

@@ -11,19 +11,12 @@
 {{/* Save the top level object and add the collector name */}}
 {{- $values := dict "Values" $.Values "Chart" $.Chart "Files" $.Files "Release" $.Release "Subcharts" $.Subcharts "Template" $.Template "Capabilities" $.Capabilities "collectorName" $collectorName }}
 {{- $collectorValues := include "collector.alloy.values" $values | fromYaml }}
-{{- $alloyConfig := include "collector.alloy.config" $values }}
-{{- /* Apply any component replacements and record which ones matched. */}}
-{{- range $replacement := $.Values.replaceComponent }}
-  {{- $before := $alloyConfig }}
-  {{- $alloyConfig = include "replaceComponent.apply" (dict "config" $alloyConfig "replacement" $replacement) }}
-  {{- /* A changed config means the replacement matched — the marker apply inserts guarantees the change. */ -}}
-  {{- if ne $alloyConfig $before }}
-    {{- $_ := set $replacementsUsed (include "replaceComponent.key" $replacement) true }}
-  {{- end }}
+{{- /* Build the final config (replacements applied, whitespace trimmed) and record which replacements matched. */}}
+{{- $finalConfig := include "collector.alloy.finalConfig" $values | fromYaml }}
+{{- $alloyConfig := $finalConfig.config }}
+{{- range $key := $finalConfig.matched }}
+  {{- $_ := set $replacementsUsed $key true }}
 {{- end }}
-
-{{/* Remove all trailing whitespace */}}
-{{- $alloyConfig = regexReplaceAll `[ \t]+(\r?\n)` $alloyConfig "\n" }}
 
 {{/* Ensure the collector's stability level is high enough for the components in the rendered config */}}
 {{- include "collectors.validate.stabilityLevel" (dict "collectorName" $collectorName "config" $alloyConfig "collectorValues" $collectorValues "Files" $.Files) }}
