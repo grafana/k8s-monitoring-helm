@@ -5,7 +5,9 @@
 {{- $values := .Values.podLogsViaKubernetesApi }}
 {{- $extraDiscoveryRulesFromIntegrations := cat (include "features.integrations.logs.discoveryRules" (dict "root" . "feature" "podLogsViaKubernetesApi")) "\n" .Values.podLogsViaKubernetesApi.extraDiscoveryRules | trim }}
 {{- $extraLogProcessingStagesFromIntegrations := cat (include "features.integrations.logs.logProcessingStages" (dict "root" . "feature" "podLogsViaKubernetesApi")) "\n" .Values.podLogsViaKubernetesApi.extraLogProcessingStages | trim }}
-{{- $values = mergeOverwrite .Values.podLogsViaKubernetesApi (dict "extraDiscoveryRules" $extraDiscoveryRulesFromIntegrations "extraLogProcessingStages" $extraLogProcessingStagesFromIntegrations) }}
+{{- /* Merge into a copy: writing into .Values would prepend the integration rules again each time this feature
+       is rendered (for example, by the config validator hook as well as alloy-config.yaml). */}}
+{{- $values = mergeOverwrite (deepCopy .Values.podLogsViaKubernetesApi) (dict "extraDiscoveryRules" $extraDiscoveryRulesFromIntegrations "extraLogProcessingStages" $extraLogProcessingStagesFromIntegrations) }}
 {{- $destinations := include "features.podLogsViaKubernetesApi.destinations" . | fromYamlArray }}
 
 // Feature: Pod Logs via Kubernetes API
