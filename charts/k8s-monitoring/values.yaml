@@ -967,19 +967,20 @@ configValidator:
     sidecar.istio.io/inject: "false"
     linkerd.io/inject: disabled
 
-  # -- Security context to apply to the validator container. This can also be set to `null` to remove it entirely, and
-  # `runAsUser` can be set to `null` to remove just that field. `alloy validate` writes nothing
-  # to disk, so restrictive settings such as `readOnlyRootFilesystem: true` work.
+  # -- Security context to apply to the validator container. The default meets the `restricted` Pod Security Standard;
+  # `alloy validate` writes nothing to disk and needs no privileges. Set this to `null` to remove it entirely. Set
+  # `runAsUser` to `null` to remove just that field, for platforms that assign their own user IDs, such as OpenShift.
+  # Setting it to `{}` does not remove it, because Helm merges maps with the defaults.
   # @section -- Config Validator
-  securityContext: {}
-  #  allowPrivilegeEscalation: false
-  #  capabilities:
-  #    drop: ["ALL"]
-  #  readOnlyRootFilesystem: true
-  #  runAsNonRoot: true
-  #  runAsUser: 473
-  #  seccompProfile:
-  #    type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+    readOnlyRootFilesystem: true
+    runAsNonRoot: true
+    runAsUser: 473
+    seccompProfile:
+      type: RuntimeDefault
 
   # -- Resources for the validator pod.
   # @section -- Config Validator

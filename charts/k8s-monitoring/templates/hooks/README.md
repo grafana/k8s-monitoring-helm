@@ -26,8 +26,10 @@ This hook is opt-in. Enable it with `configValidator.enabled: true`. The validat
 (`configValidator.image`, `podLabels`, `podAnnotations`, `securityContext`, `resources`, `nodeSelector`,
 `tolerations`, `serviceAccount`, `extraArgs`) can be set explicitly, mirroring the Alloy Operator hooks. When the
 image is not set, it defaults to the per-collector Alloy image, then to the Alloy version pinned by this chart's
-Alloy Operator. `alloy validate` writes nothing to disk, so a restrictive `securityContext` (for example
-`readOnlyRootFilesystem: true`) works.
+Alloy Operator. `alloy validate` writes nothing to disk and needs no privileges, so the default `securityContext`
+meets the `restricted` Pod Security Standard (non-root user 473, read-only root filesystem, no privilege escalation, all
+capabilities dropped, `RuntimeDefault` seccomp). Set `configValidator.securityContext` to `null` to remove it, or
+`configValidator.securityContext.runAsUser` to `null` on platforms that assign their own user IDs, such as OpenShift.
 
 Because `alloy validate` runs nothing, Windows collectors are validated with the Linux Alloy image, so the pod needs no
 Windows node. `configValidator.nodeSelector` defaults to `kubernetes.io/os: linux` so the pod lands on a Linux node in

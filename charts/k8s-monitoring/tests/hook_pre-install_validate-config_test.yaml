@@ -335,6 +335,62 @@ tests:
           path: spec.containers[0].resources.requests.cpu
           value: 10m
 
+  - it: should apply a restricted-compliant securityContext by default
+    set:
+      configValidator:
+        enabled: true
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].securityContext
+          value:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 473
+            seccompProfile:
+              type: RuntimeDefault
+
+  - it: should remove the securityContext when set to null
+    set:
+      configValidator:
+        enabled: true
+        securityContext: null
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        notExists:
+          path: spec.containers[0].securityContext
+
+  - it: should drop only runAsUser from the default securityContext when set to null
+    set:
+      configValidator:
+        enabled: true
+        securityContext:
+          runAsUser: null
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        notExists:
+          path: spec.containers[0].securityContext.runAsUser
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].securityContext.runAsNonRoot
+          value: true
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].securityContext.capabilities.drop
+          value: ["ALL"]
+
   - it: should drop runAsUser when explicitly set to null
     set:
       configValidator:

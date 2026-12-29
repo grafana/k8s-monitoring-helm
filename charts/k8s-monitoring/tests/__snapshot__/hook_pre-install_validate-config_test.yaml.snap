@@ -11,6 +11,16 @@ snapshot of the rendered Pod spec:
         image: docker.io/grafana/alloy:v1.23.0
         imagePullPolicy: IfNotPresent
         name: alloy
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 473
+          seccompProfile:
+            type: RuntimeDefault
         volumeMounts:
           - mountPath: /etc/alloy
             name: config

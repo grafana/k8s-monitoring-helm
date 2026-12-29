@@ -290,7 +290,7 @@ details:
 | configValidator.podAnnotations | object | `{}` | Annotations to apply to the validator pod. |
 | configValidator.podLabels | object | `{"linkerd.io/inject":"disabled","sidecar.istio.io/inject":"false"}` | Labels to apply to the validator pod. Service mesh sidecar injection is disabled by default so the short-lived hook pod can run to completion. |
 | configValidator.resources | object | `{}` | Resources for the validator pod. |
-| configValidator.securityContext | object | `{}` | Security context to apply to the validator container. This can also be set to `null` to remove it entirely, and `runAsUser` can be set to `null` to remove just that field. `alloy validate` writes nothing to disk, so restrictive settings such as `readOnlyRootFilesystem: true` work. |
+| configValidator.securityContext | object | `{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true,"runAsNonRoot":true,"runAsUser":473,"seccompProfile":{"type":"RuntimeDefault"}}` | Security context to apply to the validator container. The default meets the `restricted` Pod Security Standard; `alloy validate` writes nothing to disk and needs no privileges. Set this to `null` to remove it entirely. Set `runAsUser` to `null` to remove just that field, for platforms that assign their own user IDs, such as OpenShift. Setting it to `{}` does not remove it, because Helm merges maps with the defaults. |
 | configValidator.serviceAccount | object | `{"name":""}` | ServiceAccount the validator pod runs as. When empty, the namespace default ServiceAccount is used. |
 | configValidator.tolerations | list | `[]` | Tolerations applied to the validator pod. |
 
