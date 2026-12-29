@@ -328,7 +328,7 @@ details:
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| extraObjects | list,object | `nil` | Deploy additional manifest objects. Can be a list or a map. If a map, keys are ignored and only values are used, which allows entries to be merged and overridden across values files. Map entries are rendered in alphabetical key order. |
+| extraObjects | list,object | `nil` | Deploy additional manifest objects. Can be a list or a map. If a map, keys are ignored and only values are used, which allows entries to be merged and overridden across values files. Map entries are rendered in alphabetical key order. Set an entry to `null` to remove it. |
 
 ### Global Settings
 

@@ -88,3 +88,19 @@ tests:
           path: metadata.name
           value: zebra-config
         documentIndex: 2
+
+  - it: does not render map entries set to null
+    set:
+      extraObjects:
+        removed: null
+        kept:
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: kept-config
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: kept-config
