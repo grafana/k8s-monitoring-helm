@@ -478,6 +478,86 @@ tests:
           path: spec.containers[0].image
           value: docker.io/grafana/alloy:v1.23.0
       - documentIndex: 1
+        equal:
+          path: spec.nodeSelector
+          value:
+            kubernetes.io/os: linux
+
+  - it: should use the distroless tag when the collector uses a distroless image
+    set:
+      configValidator:
+        enabled: true
+      collectors:
+        alloy-metrics:
+          image:
+            distroless: true
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].image
+          value: docker.io/grafana/alloy:v1.23.0-distroless
+
+  - it: should append the distroless suffix to the collector's own tag
+    set:
+      configValidator:
+        enabled: true
+      collectors:
+        alloy-metrics:
+          image:
+            tag: v1.22.0
+            distroless: true
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].image
+          value: docker.io/grafana/alloy:v1.22.0-distroless
+
+  - it: should not change an explicit configValidator.image.tag for a distroless collector
+    set:
+      configValidator:
+        enabled: true
+        image:
+          tag: v1.20.0
+      collectors:
+        alloy-metrics:
+          image:
+            distroless: true
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].image
+          value: docker.io/grafana/alloy:v1.20.0
+
+  - it: should use the digest and ignore distroless when the collector pins a digest
+    set:
+      configValidator:
+        enabled: true
+      collectors:
+        alloy-metrics:
+          image:
+            digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+            distroless: true
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
+        equal:
+          path: spec.containers[0].image
+          value: docker.io/grafana/alloy@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+  - it: should default the validator pod to Linux nodes and allow removing that
+    set:
+      configValidator:
+        enabled: true
+        nodeSelector:
+          kubernetes.io/os: null
+      collectors:
+        alloy-metrics:
+          extraConfig: " "
+    asserts:
+      - documentIndex: 1
         notExists:
           path: spec.nodeSelector
 

@@ -30,7 +30,8 @@ Alloy Operator. `alloy validate` writes nothing to disk, so a restrictive `secur
 `readOnlyRootFilesystem: true`) works.
 
 Because `alloy validate` runs nothing, Windows collectors are validated with the Linux Alloy image, so the pod needs no
-Windows node. A collector's `--feature.*` flags in `alloy.extraArgs` (such as community components) are passed to
+Windows node. `configValidator.nodeSelector` defaults to `kubernetes.io/os: linux` so the pod lands on a Linux node in
+mixed clusters. If a collector sets `image.distroless: true`, the validator uses the matching `-distroless` tag. A collector's `--feature.*` flags in `alloy.extraArgs` (such as community components) are passed to
 `alloy validate`; its other flags are for `alloy run` and are not. `alloy validate` also fails on deprecated functions
 (such as `env()` or `nonsensitive()`) in your own `extraConfig`, which `alloy run` only warns about. The chart's own
 generated config does not use them.

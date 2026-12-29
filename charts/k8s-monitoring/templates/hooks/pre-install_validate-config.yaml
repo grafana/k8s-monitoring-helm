@@ -27,14 +27,14 @@
 {{- $registry := coalesce $cvImage.registry (dig "image" "registry" "" $.Values.global) $collectorValues.image.registry }}
 {{- $repo := $cvImage.repository | default $collectorValues.image.repository }}
 {{- $digest := $cvImage.digest | default (ternary $collectorValues.image.digest "" $useCollectorTag) }}
-{{- $tag := $cvImage.tag | default (ternary $collectorValues.image.tag "" $useCollectorTag) }}
-{{- $imageRef := "" }}
+{{- $tag := $cvImage.tag | default (ternary $collectorValues.image.tag "" $useCollectorTag) | default (include "collector.alloy.pinnedImageTag" $) }}
+{{- /* Match the collector's image.distroless (which appends "-distroless" to its tag), unless the validator sets its own tag. */}}
+{{- if and (not $cvImage.tag) (dig "image" "distroless" false $collectorValues) }}
+  {{- $tag = printf "%s-distroless" $tag }}
+{{- end }}
+{{- $imageRef := printf "%s/%s:%s" $registry $repo $tag }}
 {{- if $digest }}
   {{- $imageRef = printf "%s/%s@%s" $registry $repo $digest }}
-{{- else if $tag }}
-  {{- $imageRef = printf "%s/%s:%s" $registry $repo $tag }}
-{{- else }}
-  {{- $imageRef = printf "%s/%s:%s" $registry $repo (include "collector.alloy.pinnedImageTag" $) }}
 {{- end }}
 {{- $pullPolicy := coalesce $cvImage.pullPolicy (dig "image" "pullPolicy" "" $.Values.global) "IfNotPresent" }}
 {{- $pullSecrets := coalesce $cvImage.pullSecrets (dig "image" "pullSecrets" list $.Values.global) $collectorValues.image.pullSecrets }}
