@@ -309,3 +309,105 @@ app.kubernetes.io/instance: {{ include "collector.alloy.fullname" . }}
   {{- end }}
 {{- end }}
 {{- end }}
+
+{{/* Renders a single collector's Alloy config up to (but not including) replaceComponent substitution
+     and trailing-whitespace trimming. This is the shared source of truth used by both
+     templates/alloy-config.yaml (the collector ConfigMap) and the config-validator pre-install hook.
+     Each caller applies replaceComponent and the final whitespace trim itself — alloy-config.yaml also
+     tracks replacement usage for its "unused replacement" validation — so the validated config stays
+     byte-identical to the deployed config. Input: the per-collector context dict built in
+     alloy-config.yaml, i.e. a dict with keys Values, Chart, Files, Release, Subcharts, Template,
+     Capabilities and collectorName. */}}
+{{- define "collector.alloy.config" -}}
+{{- $collectorName := .collectorName }}
+{{- $destinationNames := (get $.Values.collectors $collectorName).includeDestinations | default list }}
+{{- range $featureKey := include "features.list" $ | fromYamlArray }}
+  {{- $featureCollectorNames := include "collectors.getCollectorsForFeature" (dict "Values" $.Values "Files" $.Files "Subcharts" $.Subcharts "featureKey" $featureKey) | fromYamlArray }}
+  {{- if has $collectorName $featureCollectorNames }}
+    {{- $destinationNames = concat $destinationNames ((include (printf "features.%s.destinations" $featureKey) $) | fromYamlArray) }}
+  {{- end }}
+{{- end }}
+{{- /* Router destination type. Any enabled `type: router` destination that ended up in
+       $destinationNames (because a feature pointed at it) fans out to real destinations that are
+       never referenced by a feature directly, so those downstream destinations would otherwise
+       never get a body rendered and the router's gates would dangle. Union them in here, before
+       destinations.alloy.config renders bodies below. Single-level only: a router referencing
+       another router is not resolved transitively by this pass. */}}
+{{- range $routerCandidateName := $destinationNames }}
+  {{- if hasKey $.Values.destinations $routerCandidateName }}
+    {{- $routerCandidate := get $.Values.destinations $routerCandidateName }}
+    {{- if and (eq $routerCandidate.type "router") (not $routerCandidate.disabled) }}
+      {{- range $downstreamName := ($routerCandidate.defaultDestinations | default list) }}
+        {{- if and (hasKey $.Values.destinations $downstreamName) (not (get $.Values.destinations $downstreamName).disabled) }}
+          {{- $destinationNames = append $destinationNames $downstreamName }}
+        {{- end }}
+      {{- end }}
+      {{- range $route := ($routerCandidate.routes | default list) }}
+        {{- range $downstreamName := ($route.destinations | default list) }}
+          {{- if and (hasKey $.Values.destinations $downstreamName) (not (get $.Values.destinations $downstreamName).disabled) }}
+            {{- $destinationNames = append $destinationNames $downstreamName }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $collectorValues := include "collector.alloy.values" $ | fromYaml }}
+{{- $alloyConfig := "" }}
+{{- range $featureKey := include "features.list" $ | fromYamlArray }}
+  {{- $featureCollectorNames := include "collectors.getCollectorsForFeature" (dict "Values" $.Values "Files" $.Files "Subcharts" $.Subcharts "featureKey" $featureKey) | fromYamlArray }}
+  {{- if has $collectorName $featureCollectorNames }}
+    {{- $featureConfig := include (printf "features.%s.include" $featureKey) $ | trim }}
+    {{- if $featureConfig }}
+      {{- $alloyConfig = cat $alloyConfig ($featureConfig | nindent 0) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- /* Append each shared data-processor pipeline once per collector, before collectorComponents needs to see it (issue #3014). */}}
+{{- $dataProcessorChains := include "dataProcessors.pipeline.collectorChains.flush" (dict "root" $ "collectorName" $collectorName) | trim }}
+{{- if $dataProcessorChains }}
+  {{- $alloyConfig = cat $alloyConfig ($dataProcessorChains | nindent 0) }}
+{{- end }}
+{{- /* Append components shared across a processor's pipelines (like Kubernetes discovery), once per collector. */}}
+{{- $dataProcessorSharedComponents := include "dataProcessors.alloy.collectorComponents" (dict "Values" $.Values "config" $alloyConfig) | trim }}
+{{- if $dataProcessorSharedComponents }}
+  {{- $alloyConfig = cat $alloyConfig ($dataProcessorSharedComponents | nindent 0) }}
+{{- end }}
+{{- $alloyConfig = cat $alloyConfig (include "collectors.logging.alloy" $collectorValues | trim | nindent 0) }}
+{{- $alloyConfig = cat $alloyConfig (include "collectors.liveDebugging.alloy" $collectorValues | trim | nindent 0) }}
+{{- $alloyConfig = cat $alloyConfig (include "collectors.remoteConfig.alloy" $ | trim | nindent 0) }}
+{{- $alloyConfig = cat $alloyConfig (include "collectors.extraConfig.alloy" $ | trim | nindent 0) }}
+{{- $alloyConfig = cat $alloyConfig (include "destinations.alloy.rules" (deepCopy $ | merge (dict "collectorName" $collectorName)) | trim | nindent 0) }}
+{{- $alloyConfig = cat $alloyConfig (include "destinations.alloy.config" (deepCopy $ | merge (dict "destinationNames" ($destinationNames | uniq | sortAlpha))) | trim | nindent 0) }}
+{{- $alloyConfig }}
+{{- end }}
+
+{{- /*
+The final Alloy config for one collector, exactly as it is deployed: the assembled config with every
+replaceComponent entry applied in order and trailing whitespace removed. alloy-config.yaml and the config validator
+hook both use this, so the validated config cannot drift from the deployed one.
+Inputs: the same context as collector.alloy.config (top-level object plus collectorName).
+Output: YAML with `config` (the final config) and `matched` (the replaceComponent.key of every replacement that
+changed the config, used by alloy-config.yaml to report required replacements that never matched).
+*/}}
+{{- define "collector.alloy.finalConfig" -}}
+{{- /* Build each collector's config once per render and cache it, so every caller gets the identical result
+       and the (expensive) assembly is not repeated when the config validator hook is enabled. */}}
+{{- $cache := .Values.__collectorFinalConfigs | default dict }}
+{{- if not (hasKey $cache .collectorName) }}
+  {{- $alloyConfig := include "collector.alloy.config" . }}
+  {{- $matched := list }}
+  {{- range $replacement := .Values.replaceComponent }}
+    {{- $before := $alloyConfig }}
+    {{- $alloyConfig = include "replaceComponent.apply" (dict "config" $alloyConfig "replacement" $replacement) }}
+    {{- /* A changed config means the replacement matched; the marker apply inserts guarantees the change. */}}
+    {{- if ne $alloyConfig $before }}
+      {{- $matched = append $matched (include "replaceComponent.key" $replacement) }}
+    {{- end }}
+  {{- end }}
+  {{- $alloyConfig = regexReplaceAll `[ \t]+(\r?\n)` $alloyConfig "\n" }}
+  {{- $_ := set $cache .collectorName (dict "config" $alloyConfig "matched" $matched) }}
+  {{- $_ := set .Values "__collectorFinalConfigs" $cache }}
+{{- end }}
+{{- get $cache .collectorName | toYaml }}
+{{- end }}
