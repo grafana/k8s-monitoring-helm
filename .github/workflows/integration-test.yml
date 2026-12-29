@@ -138,8 +138,8 @@ jobs:
           helm-chart-toolbox/tools/helm-test/helm-test "${TEST_DIRECTORY}"
         env:
           # Run the config validator hook on pushes to main, on manual runs that ask for it, and on PRs with the
-          # "config-validator" label.
-          CONFIG_VALIDATOR: ${{ github.event_name == 'push' || inputs.configValidator == true || contains(github.event.pull_request.labels.*.name, 'config-validator') }}
+          # "validate-alloy-configs" label.
+          CONFIG_VALIDATOR: ${{ github.event_name == 'push' || inputs.configValidator == true || contains(github.event.pull_request.labels.*.name, 'validate-alloy-configs') }}
           TARGET_REVISION: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref_name }}
           KUBECONFIG: "${{ github.workspace }}/source/charts/k8s-monitoring/${{ matrix.test }}/kubeconfig.yaml"
           TEST_DIRECTORY: "source/charts/k8s-monitoring/${{ matrix.test }}"
