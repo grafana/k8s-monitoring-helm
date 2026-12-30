@@ -165,6 +165,7 @@ telemetryServices:
       exporter:
         defaultClusterId: proxies-example-cluster
         extraEnv:
+          HTTP_PROXY: http://myproxy.default.svc:8080
           HTTPS_PROXY: https://myproxy.default.svc:8080
           NO_PROXY: kubernetes.default.svc
       prometheus:
