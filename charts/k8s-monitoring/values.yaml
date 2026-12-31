@@ -34,6 +34,12 @@ global:
   # @section -- Global Settings
   scrapeTimeout: 10s
 
+  # -- The maximum number of samples allowed per scrape target. If a scrape returns more samples than this, the entire
+  # scrape is treated as failed (`up == 0`). If unset, no limit is applied. Can be overridden per feature or source with
+  # `sampleLimit`.
+  # @section -- Global Settings
+  sampleLimit: null
+
   # -- The protocols to negotiate during a Prometheus metrics scrape, in order of preference.
   # @section -- Global Settings
   scrapeProtocols: ["OpenMetricsText1.0.0", "OpenMetricsText0.0.1", "PrometheusText0.0.4"]
@@ -623,6 +629,34 @@ kubernetesManifests:
   # @ignored
   collector: ""
 
+# -- Database Observability gathers query-level observability data from databases, such as SQL Server.
+# **Experimental**: This feature is subject to change and may be altered or removed in a future release.
+# Requires a destination that supports metrics and logs.
+# To see the valid options, please see the [Database Observability documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-database-observability).
+# @default -- Disabled
+# @section -- Features - Database Observability
+databaseObservability:
+  # -- Enable Database Observability. Requires at least one database to be defined.
+  # @section -- Features - Database Observability
+  enabled: false
+
+  # -- The destinations where Database Observability metrics and logs will be sent. If empty, all metrics-capable and
+  # logs-capable destinations will be used.
+  # @section -- Features - Database Observability
+  destinations: []
+
+  # -- Optional chain of processors to run before delivering data to destinations.
+  # Each entry is a key from the top-level `dataProcessors:` map.
+  # @section -- Features - Database Observability
+  dataProcessors: []
+
+  # -- Which collector to assign this feature to.
+  # @section -- Features - Database Observability
+  # @ignored
+  collector: ""
+
+  # To see additional options, please see the [Database Observability documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-database-observability).
+
 # -- Service Integrations enables gathering telemetry data for common services and applications deployed to Kubernetes.
 # To see the valid options, please see the [Service Integrations documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-integrations).
 # @default -- No integrations enabled
@@ -641,6 +675,14 @@ integrations:
   # @section -- Features - Service Integrations
   # @ignored
   collector: ""
+
+  logs:
+    # -- Which pod logs feature gathers the logs for integrations that parse pod logs (for example, Loki or Grafana
+    # with `logs.enabled`). One of `podLogsViaLoki` or `podLogsViaKubernetesApi`. Each integration instance can override
+    # this with its own `logs.logSourceFeature`. If empty, the single enabled feature is used. Required when both
+    # features are enabled, either here or on each instance.
+    # @section -- Features - Service Integrations
+    logSourceFeature: ""
 
   # To see additional options, please see the [Service Integrations documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-integrations).
 
@@ -853,9 +895,11 @@ replaceComponent: []
 #   content: |
 #     // only applied when `discovery.ec2 "ec2_nodes" { ... }` is present in the rendered config
 
-# -- Deploy additional manifest objects
+# -- (list,object) Deploy additional manifest objects. Can be a list or a map. If a map, keys are ignored and
+# only values are used, which allows entries to be merged and overridden across values files.
+# Map entries are rendered in alphabetical key order. Set an entry to `null` to remove it.
 # @section -- Extra Objects
-extraObjects: []
+extraObjects: null
 # - apiVersion: external-secrets.io/v1beta1
 #   kind: ExternalSecret
 #   metadata:
@@ -874,3 +918,95 @@ extraObjects: []
 #     dataFrom:
 #     - extract:
 #         key: mysecret
+
+#
+# Config Validator
+#
+
+# The Config Validator runs a pre-install/pre-upgrade Helm hook that validates the generated Alloy config for each
+# enabled collector via `alloy validate`. The install or upgrade is aborted on any syntax or load error,
+# preventing a broken config from reaching the cluster.
+configValidator:
+  # -- Run the pre-install/pre-upgrade Alloy config validator.
+  # @section -- Config Validator
+  enabled: false
+
+  # -- The image used to validate the generated Alloy config. Each field is optional; when empty it falls back to the
+  # per-collector Alloy image, and finally to the Alloy version pinned by this chart's Alloy Operator.
+  # @section -- Config Validator
+  image:
+    # -- Config validator image registry. When empty, uses `global.image.registry`, then the collector's Alloy registry.
+    registry: ""
+    # -- Config validator image repository. When empty, uses the collector's Alloy image repository (`grafana/alloy`).
+    repository: ""
+    # -- (string) Config validator image tag. When empty, uses the collector's Alloy image tag, then the Alloy version
+    # pinned by this chart.
+    tag: ""
+    # -- Config validator image digest. When set, takes precedence over the tag.
+    digest: ""
+    # -- Config validator image pull policy. When empty, uses `global.image.pullPolicy`, then `IfNotPresent`.
+    pullPolicy: ""
+    # -- Config validator image pull secrets. When empty, uses `global.image.pullSecrets`, then the collector's.
+    pullSecrets: []
+
+  # -- ServiceAccount the validator pod runs as. When empty, the namespace default ServiceAccount is used.
+  # @section -- Config Validator
+  serviceAccount:
+    name: ""
+
+  # -- Extra arguments passed to `alloy validate`.
+  # @section -- Config Validator
+  extraArgs: []
+
+  # -- Annotations to apply to the validator pod.
+  # @section -- Config Validator
+  podAnnotations: {}
+
+  # -- Labels to apply to the validator pod. Service mesh sidecar injection is disabled by default so the short-lived
+  # hook pod can run to completion.
+  # @section -- Config Validator
+  podLabels:
+    sidecar.istio.io/inject: "false"
+    linkerd.io/inject: disabled
+
+  # -- Security context to apply to the validator container. The default meets the `restricted` Pod Security Standard;
+  # `alloy validate` writes nothing to disk and needs no privileges. Set this to `null` to remove it entirely. Set
+  # `runAsUser` to `null` to remove just that field, for platforms that assign their own user IDs, such as OpenShift.
+  # Setting it to `{}` does not remove it, because Helm merges maps with the defaults.
+  # @section -- Config Validator
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+    readOnlyRootFilesystem: true
+    runAsNonRoot: true
+    runAsUser: 473
+    seccompProfile:
+      type: RuntimeDefault
+
+  # -- Resources for the validator pod.
+  # @section -- Config Validator
+  resources: {}
+
+  # -- Node selector applied to the validator pod. It always runs the Linux Alloy image, even for Windows collectors.
+  # @section -- Config Validator
+  nodeSelector:
+    kubernetes.io/os: linux
+
+  # -- Tolerations applied to the validator pod.
+  # @section -- Config Validator
+  tolerations: []
+
+  # -- (int) How long, in seconds, the validator pod may run (including pulling its image) before Kubernetes fails it.
+  # A pod that cannot pull its image or be scheduled then fails with a clear `DeadlineExceeded` reason, without
+  # waiting for Helm's own timeout. Set to `null` to remove the limit.
+  # @section -- Config Validator
+  activeDeadlineSeconds: 180
+
+  # -- Extra labels added to both the validator pod and its ConfigMap.
+  # @section -- Config Validator
+  extraLabels: {}
+
+  # -- Extra annotations added to both the validator pod and its ConfigMap.
+  # @section -- Config Validator
+  extraAnnotations: {}

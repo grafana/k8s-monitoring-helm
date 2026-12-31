@@ -1,0 +1,121 @@
+---
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces rule:empty-lines
+suite: Feature - Database Observability - Validation
+templates:
+  - test/configmap.yaml
+tests:
+  - it: should fail when no databases are defined
+    set:
+      testing: {enabled: true, validate: true}
+    asserts:
+      - failedTemplate:
+          errorPattern: "no databases are defined"
+
+  - it: should fail when an instance has no name
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - connection: {host: orders-db.default.svc}
+    asserts:
+      - failedTemplate:
+          errorPattern: "requires a name"
+
+  - it: should fail when instance names are not unique
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - {name: orders, connection: {host: a.default.svc}}
+          - {name: orders, connection: {host: b.default.svc}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "used more than once"
+
+  - it: should fail when an instance name does not start with a letter
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - {name: _orders, connection: {host: a.default.svc}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "must start with a letter"
+
+  - it: should fail when an instance name starts with a digit
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - {name: 1orders, connection: {host: a.default.svc}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "must start with a letter"
+
+  - it: should fail when an instance name is not a valid Alloy identifier
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - {name: orders.db, connection: {host: a.default.svc}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "not a valid Alloy identifier"
+
+  - it: should fail when an instance has no connection details
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - name: orders
+    asserts:
+      - failedTemplate:
+          errorPattern: "has no connection details"
+
+  - it: should pass with a valid instance
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - {name: orders, connection: {host: a.default.svc}}
+    asserts:
+      - isKind:
+          of: ConfigMap
+
+  - it: should fail when two engines use the same instance name
+    template: test/configmap.yaml
+    set:
+      testing: {enabled: true, validate: true}
+      sqlServer:
+        instances:
+          - {name: orders, connection: {host: a}}
+      postgresql:
+        instances:
+          - {name: orders, connection: {host: b}}
+    asserts:
+      - failedTemplate:
+          errorPattern: 'used more than once'
+
+  - it: should fail when two names become the same Alloy name
+    set:
+      testing: {enabled: true, validate: true}
+      postgresql:
+        instances:
+          - {name: orders-db, connection: {host: a}}
+          - {name: orders_db, connection: {host: b}}
+    asserts:
+      - failedTemplate:
+          errorPattern: 'both become the Alloy name "orders_db"'
+
+  - it: should fail when names that differ only by case or spaces become the same Alloy name across engines
+    set:
+      testing: {enabled: true, validate: true}
+      mysql:
+        instances:
+          - {name: Orders DB, connection: {host: a}}
+      sqlServer:
+        instances:
+          - {name: orders-db, connection: {host: b}}
+    asserts:
+      - failedTemplate:
+          errorPattern: 'both become the Alloy name "orders_db"'

@@ -15,6 +15,11 @@ on:
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+    inputs:
+      configValidator:
+        description: Also run the config validator hook (configValidator.enabled=true) in each test
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -126,8 +131,15 @@ jobs:
           if [ -f "${TEST_DIRECTORY}/Makefile" ]; then
             make -C "${TEST_DIRECTORY}" clean all
           fi
+          # Only for Helm subjects deployed from this checkout (not upgrade tests, which start from a published chart).
+          if [ "${CONFIG_VALIDATOR}" == "true" ] && [ "$(yq '.subject.type // "helm"' "${TEST_DIRECTORY}/test-plan.yaml")" == "helm" ] && [ -n "$(yq '.subject.path // ""' "${TEST_DIRECTORY}/test-plan.yaml")" ]; then
+            yq -i '.subject.set += [{"key": "configValidator.enabled", "value": "true"}]' "${TEST_DIRECTORY}/test-plan.yaml"
+          fi
           helm-chart-toolbox/tools/helm-test/helm-test "${TEST_DIRECTORY}"
         env:
+          # Run the config validator hook on pushes to main, on manual runs that ask for it, and on PRs with the
+          # "validate-alloy-configs" label.
+          CONFIG_VALIDATOR: ${{ github.event_name == 'push' || inputs.configValidator == true || contains(github.event.pull_request.labels.*.name, 'validate-alloy-configs') }}
           TARGET_REVISION: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref_name }}
           KUBECONFIG: "${{ github.workspace }}/source/charts/k8s-monitoring/${{ matrix.test }}/kubeconfig.yaml"
           TEST_DIRECTORY: "source/charts/k8s-monitoring/${{ matrix.test }}"

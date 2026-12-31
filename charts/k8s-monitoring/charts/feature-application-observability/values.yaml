@@ -283,6 +283,12 @@ processors:
         name: k8s.pod.uid
       - from: connection
 
+    # -- How long to keep a deleted pod's metadata in the processor's cache, for example `5s`. Lowering this reduces
+    # stale pod attribution on clusters that reuse pod IPs quickly.
+    # @default -- `120s`
+    # @section -- Processors: K8s Attributes
+    podDeleteGracePeriod: ""
+
     # -- Kubernetes labels to extract and add to the attributes of the received telemetry data in the form of a list of
     # otelcol.processor.k8sattributes extract > label blocks. See the
     # [Alloy documentation](https://grafana.com/docs/alloy/latest/reference/components/otelcol/otelcol.processor.k8sattributes/#label-extract)

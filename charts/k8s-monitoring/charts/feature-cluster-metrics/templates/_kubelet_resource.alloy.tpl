@@ -45,6 +45,9 @@ prometheus.scrape "kubelet_resources" {
   scheme   = "https"
   scrape_interval = {{ .Values.kubeletResource.scrapeInterval | default .Values.global.scrapeInterval | quote }}
   scrape_timeout = {{ .Values.kubeletResource.scrapeTimeout | default .Values.global.scrapeTimeout | quote }}
+  {{- with (include "helper.sampleLimit" (dict "source" .Values.kubeletResource.sampleLimit "global" .Values.global.sampleLimit)) }}
+  sample_limit = {{ . }}
+  {{- end }}
   scrape_protocols = {{ include "helper.scrapeProtocols" . }}
   scrape_classic_histograms = {{ .Values.global.scrapeClassicHistograms }}
   scrape_native_histograms = {{ .Values.global.scrapeNativeHistograms }}

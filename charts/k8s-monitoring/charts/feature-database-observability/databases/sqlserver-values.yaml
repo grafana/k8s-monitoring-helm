@@ -1,0 +1,191 @@
+---
+# -- Name for this SQL Server instance. Used as the `instance` label and to name the Alloy components.
+# @section -- General Settings
+name: ""
+
+# Settings for the connection to the database. These are independent of any integration for the same database.
+connection:
+  # -- The full connection string (`sqlserver://` URL). Takes precedence over `host`, `port`, and `auth`.
+  # @section -- Connection
+  dataSourceName: ""
+
+  # -- Raw Alloy config for accessing the connection string. Takes precedence over `dataSourceName`.
+  # @section -- Connection
+  dataSourceNameFrom: ""
+
+  # -- The hostname of the SQL Server.
+  # @section -- Connection
+  host: ""
+
+  # -- The port of the SQL Server.
+  # @section -- Connection
+  port: 1433
+
+  # -- The database to connect to. Query details and metrics are read from this database only.
+  # @section -- Connection
+  database: ""
+
+  auth:
+    # -- The username to use for the connection.
+    # @section -- Connection
+    username: ""
+    # -- The key for storing the username in the secret.
+    # @section -- Connection
+    usernameKey: "username"
+    # -- Raw Alloy config for accessing the username.
+    # @section -- Connection
+    usernameFrom: ""
+
+    # -- The password to use for the connection.
+    # @section -- Connection
+    password: ""
+    # -- The key for storing the password in the secret.
+    # @section -- Connection
+    passwordKey: "password"
+    # -- Raw Alloy config for accessing the password.
+    # @section -- Connection
+    passwordFrom: ""
+
+  params:
+    # -- Encrypt the connection (`true`/`false`/`disable`).
+    # @section -- Connection
+    encrypt: ""
+    # -- Trust the server certificate (`true`/`false`).
+    # @section -- Connection
+    trustServerCertificate: ""
+    # -- Expected hostname in the server certificate.
+    # @section -- Connection
+    hostNameInCertificate: ""
+    # -- The authenticator to use.
+    # @section -- Connection
+    authenticator: ""
+    # -- The application name sent to SQL Server. When empty, Alloy uses `grafana:alloy:database_observability`.
+    # @section -- Connection
+    appName: ""
+    # -- Additional connection string query parameters as key-value pairs.
+    # @section -- Connection
+    extra: {}
+
+# Identifies where the database runs. Adds provider labels to the metrics. Set at most one.
+# When omitted, Alloy tries to detect AWS RDS and Azure SQL from the hostname.
+cloudProvider:
+  aws:
+    # -- The ARN of the database.
+    # @section -- Cloud Provider
+    arn: ""
+  azure:
+    # -- The Azure subscription ID.
+    # @section -- Cloud Provider
+    subscriptionId: ""
+    # -- The Azure resource group.
+    # @section -- Cloud Provider
+    resourceGroup: ""
+    # -- The Azure SQL server name, for example `orders-db` for `orders-db.database.windows.net`.
+    # @section -- Cloud Provider
+    serverName: ""
+  gcp:
+    # -- The Cloud SQL connection name, in the format `project:region:instance`.
+    # @section -- Cloud Provider
+    connectionName: ""
+
+# -- Collectors to enable. When empty, the component defaults are used (all collectors).
+# Valid: `explain_plans`, `query_details`, `query_metrics`, `query_samples`, `schema_details`, `server_configuration`, `server_metrics`.
+# @section -- Collectors
+enableCollectors: []
+
+# -- Collectors to disable.
+# @section -- Collectors
+disableCollectors: []
+
+# -- Databases to exclude. When empty, the component default is used.
+# @section -- Filtering
+excludeDatabases: []
+# -- Databases to include. When empty, all accessible databases are included.
+# @section -- Filtering
+includeDatabases: []
+# -- Schemas to exclude. When empty, the component default is used.
+# @section -- Filtering
+excludeSchemas: []
+# -- Schemas to include. When empty, all schemas are included.
+# @section -- Filtering
+includeSchemas: []
+# -- Users to exclude. When empty, the component default is used.
+# @section -- Filtering
+excludeUsers: []
+# -- Users to include. When empty, all users are included.
+# @section -- Filtering
+includeUsers: []
+
+# -- (bool) Whether to exclude SQL run by the Alloy login itself. When unset, the component default (`true`) is used.
+# @section -- Filtering
+excludeCurrentUser: null
+
+# -- The timeout for each SQL statement. When empty, the component default (`10s`) is used.
+# @section -- Collectors
+queryTimeout: ""
+
+# Settings for individual collectors. Unset values use the component defaults.
+explainPlans:
+  # -- How frequently to collect explain plans.
+  # @section -- Collector Settings
+  collectInterval: ""
+healthCheck:
+  # -- How frequently to run health checks.
+  # @section -- Collector Settings
+  collectInterval: ""
+queryDetails:
+  # -- How frequently to collect query details.
+  # @section -- Collector Settings
+  collectInterval: ""
+queryMetrics:
+  # -- How frequently to collect query metrics.
+  # @section -- Collector Settings
+  collectInterval: ""
+  # -- (int) The number of statements to track, ranked by recent duration.
+  # @section -- Collector Settings
+  statementsLimit: null
+  # -- How far back to look for statements.
+  # @section -- Collector Settings
+  statementsLookback: ""
+querySamples:
+  # -- How frequently to collect query samples.
+  # @section -- Collector Settings
+  collectInterval: ""
+  # -- (bool) Collect unredacted SQL text, which may include parameters.
+  # @section -- Collector Settings
+  disableQueryRedaction: null
+  # -- Minimum duration for a query to be sampled.
+  # @section -- Collector Settings
+  sampleMinDuration: ""
+  # -- Minimum duration for a wait event to be recorded.
+  # @section -- Collector Settings
+  waitEventMinDuration: ""
+  # -- (int) Maximum samples kept per query. `0` means no limit.
+  # @section -- Collector Settings
+  maxSamplesPerQuery: null
+  # -- (int) Maximum samples per collection. `0` means no limit.
+  # @section -- Collector Settings
+  maxSamplesPerCollect: null
+schemaDetails:
+  # -- How frequently to collect schema details.
+  # @section -- Collector Settings
+  collectInterval: ""
+serverConfiguration:
+  # -- How frequently to collect server configuration.
+  # @section -- Collector Settings
+  collectInterval: ""
+
+# Settings for the Kubernetes Secret that stores the credentials.
+secret:
+  # -- (bool) Whether to create a secret to store credentials for this instance.
+  # @section -- Secret
+  create: true
+  # -- If true, skip secret creation and embed the credentials directly into the configuration.
+  # @section -- Secret
+  embed: false
+  # -- The name of the secret to create.
+  # @section -- Secret
+  name: ""
+  # -- The namespace for the secret.
+  # @section -- Secret
+  namespace: ""

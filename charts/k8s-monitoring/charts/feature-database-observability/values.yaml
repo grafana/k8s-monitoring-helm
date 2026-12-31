@@ -1,0 +1,66 @@
+---
+# The fields in this global section are populated by the parent k8s-monitoring chart's global settings.
+# To change any of these values, set them at the top level of the parent chart's values.yaml under
+# `global:`, not here under `databaseObservability.global:`.
+global:
+  # -- Override the namespace for namespaced resources created by this chart.
+  # @section -- Global Settings
+  namespaceOverride: ""
+
+  # -- How frequently to scrape metrics.
+  # @section -- Global Settings
+  scrapeInterval: 60s
+
+  # -- The timeout for scraping metrics.
+  # @section -- Global Settings
+  scrapeTimeout: 10s
+
+  # -- The protocols to negotiate during a Prometheus metrics scrape, in order of preference.
+  # @section -- Global Settings
+  scrapeProtocols: ["OpenMetricsText1.0.0", "OpenMetricsText0.0.1", "PrometheusText0.0.4"]
+
+  # -- Whether to scrape a classic histogram that’s also exposed as a native histogram.
+  # @section -- Global Settings
+  scrapeClassicHistograms: false
+
+  # -- Whether to scrape native histograms.
+  # @section -- Global Settings
+  scrapeNativeHistograms: false
+
+  # -- Whether to convert classic histograms to native histograms with custom buckets (NHCB) at scrape time.
+  # @section -- Global Settings
+  convertClassicHistogramsToNhcb: false
+
+  # -- Sets the max_cache_size for every prometheus.relabel component. ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.relabel/#arguments))
+  # This should be at least 2x-5x your largest scrape target or samples appended rate.
+  # @section -- Global Settings
+  maxCacheSize: 100000
+
+  # -- Sets the cache_ttl for every prometheus.relabel component, which switches the relabeling cache from a fixed-size
+  # LRU cache to one that expires entries after this duration of inactivity (minimum `1m`, `10m` is a reasonable
+  # starting point). Mutually exclusive with `maxCacheSize`, so set `maxCacheSize` to `0` when using this.
+  # ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.relabel/#arguments))
+  # @section -- Global Settings
+  cacheTTL: ""
+
+
+# -- Databases to observe with Grafana Database Observability. Each engine has its own list of instances, and each
+# instance gets its own Alloy `database_observability.*` component. The connection details and credentials are
+# independent of any [service integration](../feature-integrations) for the same database.
+# To see the options for an instance, see the [SQL Server instance reference](docs/databases/sqlserver.md).
+
+sqlServer:
+  # -- SQL Server instances to observe. Requires the collector to run with `alloy.stabilityLevel: experimental`,
+  # because the `database_observability.sql_server` component is experimental.
+  # @section -- SQL Server
+  instances: []
+
+postgresql:
+  # -- PostgreSQL instances to observe. This component is generally available, so no stability level is required.
+  # @section -- PostgreSQL
+  instances: []
+
+mysql:
+  # -- MySQL instances to observe. This component is generally available, so no stability level is required.
+  # @section -- MySQL
+  instances: []

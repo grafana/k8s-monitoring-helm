@@ -185,6 +185,7 @@ details:
 |  | clusterEvents(feature-cluster-events) | 1.0.0 |
 |  | clusterMetrics(feature-cluster-metrics) | 1.0.0 |
 |  | costMetrics(feature-cost-metrics) | 1.0.0 |
+|  | databaseObservability(feature-database-observability) | 1.0.0 |
 |  | hostMetrics(feature-host-metrics) | 1.0.0 |
 |  | integrations(feature-integrations) | 1.0.0 |
 |  | kubernetesManifests(feature-kubernetes-manifests) | 1.0.0 |
@@ -275,6 +276,24 @@ details:
 | clusterMetrics.destinations | list | `[]` | The destinations where cluster metrics will be sent. If empty, all metrics-capable destinations will be used. |
 | clusterMetrics.enabled | bool | `false` | Enable gathering Kubernetes Cluster metrics. |
 
+### Config Validator
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| configValidator.activeDeadlineSeconds | int | `180` | How long, in seconds, the validator pod may run (including pulling its image) before Kubernetes fails it. A pod that cannot pull its image or be scheduled then fails with a clear `DeadlineExceeded` reason, without waiting for Helm's own timeout. Set to `null` to remove the limit. |
+| configValidator.enabled | bool | `false` | Run the pre-install/pre-upgrade Alloy config validator. |
+| configValidator.extraAnnotations | object | `{}` | Extra annotations added to both the validator pod and its ConfigMap. |
+| configValidator.extraArgs | list | `[]` | Extra arguments passed to `alloy validate`. |
+| configValidator.extraLabels | object | `{}` | Extra labels added to both the validator pod and its ConfigMap. |
+| configValidator.image | object | `{"digest":"","pullPolicy":"","pullSecrets":[],"registry":"","repository":"","tag":""}` | The image used to validate the generated Alloy config. Each field is optional; when empty it falls back to the per-collector Alloy image, and finally to the Alloy version pinned by this chart's Alloy Operator. |
+| configValidator.nodeSelector | object | `{"kubernetes.io/os":"linux"}` | Node selector applied to the validator pod. It always runs the Linux Alloy image, even for Windows collectors. |
+| configValidator.podAnnotations | object | `{}` | Annotations to apply to the validator pod. |
+| configValidator.podLabels | object | `{"linkerd.io/inject":"disabled","sidecar.istio.io/inject":"false"}` | Labels to apply to the validator pod. Service mesh sidecar injection is disabled by default so the short-lived hook pod can run to completion. |
+| configValidator.resources | object | `{}` | Resources for the validator pod. |
+| configValidator.securityContext | object | `{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true,"runAsNonRoot":true,"runAsUser":473,"seccompProfile":{"type":"RuntimeDefault"}}` | Security context to apply to the validator container. The default meets the `restricted` Pod Security Standard; `alloy validate` writes nothing to disk and needs no privileges. Set this to `null` to remove it entirely. Set `runAsUser` to `null` to remove just that field, for platforms that assign their own user IDs, such as OpenShift. Setting it to `{}` does not remove it, because Helm merges maps with the defaults. |
+| configValidator.serviceAccount | object | `{"name":""}` | ServiceAccount the validator pod runs as. When empty, the namespace default ServiceAccount is used. |
+| configValidator.tolerations | list | `[]` | Tolerations applied to the validator pod. |
+
 ### Features - Cost Metrics
 
 | Key | Type | Default | Description |
@@ -290,6 +309,15 @@ details:
 |-----|------|---------|-------------|
 | dataProcessors | object | `{}` | Optional processors that sit between features and destinations. A feature can opt in by listing a processor under its `dataProcessors:` key. Data from that feature flows through the processor's pipeline before reaching its destinations. See the [data processors documentation](https://github.com/grafana/k8s-monitoring-helm/blob/main/charts/k8s-monitoring/docs/dataProcessors/README.md). |
 
+### Features - Database Observability
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| databaseObservability | object | Disabled | Database Observability gathers query-level observability data from databases, such as SQL Server. **Experimental**: This feature is subject to change and may be altered or removed in a future release. Requires a destination that supports metrics and logs. To see the valid options, please see the [Database Observability documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-database-observability). |
+| databaseObservability.dataProcessors | list | `[]` | Optional chain of processors to run before delivering data to destinations. Each entry is a key from the top-level `dataProcessors:` map. |
+| databaseObservability.destinations | list | `[]` | The destinations where Database Observability metrics and logs will be sent. If empty, all metrics-capable and logs-capable destinations will be used. |
+| databaseObservability.enabled | bool | `false` | Enable Database Observability. Requires at least one database to be defined. |
+
 ### Destinations
 
 | Key | Type | Default | Description |
@@ -300,7 +328,7 @@ details:
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| extraObjects | list | `[]` | Deploy additional manifest objects |
+| extraObjects | list,object | `nil` | Deploy additional manifest objects. Can be a list or a map. If a map, keys are ignored and only values are used, which allows entries to be merged and overridden across values files. Map entries are rendered in alphabetical key order. Set an entry to `null` to remove it. |
 
 ### Global Settings
 
@@ -320,6 +348,7 @@ details:
 | global.nativeHistogramBucketLimit | int | `0` | If a native histogram has more buckets than this, buckets will be merged to stay within the limit. Disabled when set to zero. |
 | global.nativeHistogramMinBucketFactor | float | `0` | If the growth factor from one native histogram bucket to the next is smaller than this, buckets will be merged. Disabled when set to zero. |
 | global.platform | string | `""` | The specific platform for this cluster. Will enable compatibility for some platforms. Supported options: (empty) or "openshift". |
+| global.sampleLimit | string | `nil` | The maximum number of samples allowed per scrape target. If a scrape returns more samples than this, the entire scrape is treated as failed (`up == 0`). If unset, no limit is applied. Can be overridden per feature or source with `sampleLimit`. |
 | global.scrapeClassicHistograms | bool | `false` | Whether to scrape a classic histogram that’s also exposed as a native histogram. |
 | global.scrapeInterval | string | `"60s"` | How frequently to scrape metrics. |
 | global.scrapeNativeHistograms | bool | `false` | Whether to scrape native histograms. |
@@ -342,6 +371,7 @@ details:
 | integrations | object | No integrations enabled | Service Integrations enables gathering telemetry data for common services and applications deployed to Kubernetes. To see the valid options, please see the [Service Integrations documentation](https://github.com/grafana/k8s-monitoring-helm/tree/main/charts/k8s-monitoring/charts/feature-integrations). |
 | integrations.dataProcessors | list | `[]` | Optional chain of processors to run before delivering data to destinations. Each entry is a key from the top-level `dataProcessors:` map. |
 | integrations.destinations | list | `[]` | The destinations where integration metrics will be sent. If empty, all metrics-capable destinations will be used. |
+| integrations.logs.logSourceFeature | string | `""` | Which pod logs feature gathers the logs for integrations that parse pod logs (for example, Loki or Grafana with `logs.enabled`). One of `podLogsViaLoki` or `podLogsViaKubernetesApi`. Each integration instance can override this with its own `logs.logSourceFeature`. If empty, the single enabled feature is used. Required when both features are enabled, either here or on each instance. |
 
 ### Features - Kubernetes Manifests
 
@@ -486,4 +516,10 @@ details:
 |-----|------|---------|-------------|
 | collectorCommon.alloy | object | `{}` |  |
 | collectors | object | `{}` |  |
+| configValidator.image.digest | string | `""` | Config validator image digest. When set, takes precedence over the tag. |
+| configValidator.image.pullPolicy | string | `""` | Config validator image pull policy. When empty, uses `global.image.pullPolicy`, then `IfNotPresent`. |
+| configValidator.image.pullSecrets | list | `[]` | Config validator image pull secrets. When empty, uses `global.image.pullSecrets`, then the collector's. |
+| configValidator.image.registry | string | `""` | Config validator image registry. When empty, uses `global.image.registry`, then the collector's Alloy registry. |
+| configValidator.image.repository | string | `""` | Config validator image repository. When empty, uses the collector's Alloy image repository (`grafana/alloy`). |
+| configValidator.image.tag | string | `""` | Config validator image tag. When empty, uses the collector's Alloy image tag, then the Alloy version pinned by this chart. |
 <!--alex enable host-hostess-->

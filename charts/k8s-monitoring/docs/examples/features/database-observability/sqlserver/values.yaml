@@ -1,0 +1,44 @@
+---
+cluster:
+  name: sqlserver-dbo11y-test-cluster
+
+destinations:
+  localPrometheus:
+    type: prometheus
+    url: http://prometheus-server.prometheus.svc:9090/api/v1/write
+  localLoki:
+    type: loki
+    url: http://loki.loki.svc:3100/loki/api/v1/push
+    tenantId: "1"
+    auth:
+      type: basic
+      username: loki
+      password: lokipassword
+
+databaseObservability:
+  enabled: true
+  collector: alloy-singleton
+  sqlServer:
+    instances:
+      - name: test-database
+        connection:
+          host: sqlserver.sqlserver.svc
+          database: integration
+          auth:
+            usernameKey: username
+            passwordKey: password
+          params:
+            encrypt: "true"
+            trustServerCertificate: "true"
+        secret:
+          create: false
+          name: sqlserver-credentials
+          namespace: sqlserver
+        # The test workload logs in as the same user as the collector, so include that user's queries.
+        excludeCurrentUser: false
+
+collectors:
+  alloy-singleton:
+    presets: [singleton]
+    alloy:
+      stabilityLevel: experimental

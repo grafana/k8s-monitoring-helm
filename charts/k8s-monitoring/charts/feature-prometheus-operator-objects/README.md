@@ -60,6 +60,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | global.namespaceOverride | string | `""` | Override the namespace for namespaced resources created by this chart. |
 | global.nativeHistogramBucketLimit | int | `0` | If a native histogram has more buckets than this, buckets will be merged to stay within the limit. Disabled when set to zero. |
 | global.nativeHistogramMinBucketFactor | float | `0` | If the growth factor from one native histogram bucket to the next is smaller than this, buckets will be merged. Disabled when set to zero. |
+| global.sampleLimit | string | `nil` | The maximum number of samples allowed per scrape target. If a scrape returns more, the entire scrape is treated as failed (`up == 0`). If unset, no limit is applied. |
 | global.scrapeClassicHistograms | bool | `false` | Whether to scrape a classic histogram that’s also exposed as a native histogram. |
 | global.scrapeInterval | string | `"60s"` | How frequently to scrape metrics. |
 | global.scrapeNativeHistograms | bool | `false` | Whether to scrape native histograms from targets. Used as the default if a section does not override it. |
@@ -81,6 +82,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | podMonitors.metricsTuning.excludeMetrics | list | `[]` | Metrics to drop. Can use regular expressions. |
 | podMonitors.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. |
 | podMonitors.namespaces | list | `[]` | Which namespaces to look for PodMonitor objects (`[]` means all namespaces). Entries may be exact namespace names or regular expressions (e.g. `team-.*`), and the two styles can be mixed. Regexes are fully anchored, so they must match the entire namespace name. Note: When every entry is an exact name, the namespace list is passed directly to the component for efficient filtering. If any entry is a regular expression, the component must discover PodMonitors from all namespaces, then filter them internally, which can cause performance issues on large clusters. |
+| podMonitors.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | podMonitors.scrapeInterval | string | 60s | The default interval between scraping targets. Used as the default if the target resource doesn’t provide a scrape interval. Overrides `global.scrapeInterval`. |
 | podMonitors.scrapeTimeout | string | 10s | The default timeout for scrape requests. Used as the default if the target resource doesn’t provide a scrape timeout. Overrides `global.scrapeTimeout`. |
 
@@ -99,6 +101,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | probes.metricsTuning.excludeMetrics | list | `[]` | Metrics to drop. Can use regular expressions. |
 | probes.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. |
 | probes.namespaces | list | `[]` | Which namespaces to look for Probe objects (`[]` means all namespaces). Entries may be exact namespace names or regular expressions (e.g. `team-.*`), and the two styles can be mixed. Regexes are fully anchored, so they must match the entire namespace name. Note: When every entry is an exact name, the namespace list is passed directly to the component for efficient filtering. If any entry is a regular expression, the component must discover Probes from all namespaces, then filter them internally, which can cause performance issues on large clusters. |
+| probes.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | probes.scrapeInterval | string | 60s | The default interval between scraping targets. Used as the default if the target resource doesn’t provide a scrape interval. Overrides `global.scrapeInterval`. |
 | probes.scrapeTimeout | string | 10s | The default timeout for scrape requests. Used as the default if the target resource doesn’t provide a scrape timeout. Overrides `global.scrapeTimeout`. |
 
@@ -117,6 +120,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | scrapeConfigs.metricsTuning.excludeMetrics | list | `[]` | Metrics to drop. Can use regular expressions. |
 | scrapeConfigs.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. |
 | scrapeConfigs.namespaces | list | `[]` | Which namespaces to look for ScrapeConfig objects (`[]` means all namespaces). Entries may be exact namespace names or regular expressions (e.g. `team-.*`), and the two styles can be mixed. Regexes are fully anchored, so they must match the entire namespace name. Note: When every entry is an exact name, the namespace list is passed directly to the component for efficient filtering. If any entry is a regular expression, the component must discover ScrapeConfigs from all namespaces, then filter them internally, which can cause performance issues on large clusters. |
+| scrapeConfigs.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | scrapeConfigs.scrapeInterval | string | 60s | The default interval between scraping targets. Used as the default if the target resource doesn’t provide a scrape interval. Overrides `global.scrapeInterval`. |
 | scrapeConfigs.scrapeTimeout | string | 10s | The default timeout for scrape requests. Used as the default if the target resource doesn’t provide a scrape timeout. Overrides `global.scrapeTimeout`. |
 
@@ -136,5 +140,6 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | serviceMonitors.metricsTuning.excludeMetrics | list | `[]` | Metrics to drop. Can use regular expressions. |
 | serviceMonitors.metricsTuning.includeMetrics | list | `[]` | Metrics to keep. Can use regular expressions. |
 | serviceMonitors.namespaces | list | `[]` | Which namespaces to look for ServiceMonitor objects (`[]` means all namespaces). Entries may be exact namespace names or regular expressions (e.g. `team-.*`), and the two styles can be mixed. Regexes are fully anchored, so they must match the entire namespace name. Note: When every entry is an exact name, the namespace list is passed directly to the component for efficient filtering. If any entry is a regular expression, the component must discover ServiceMonitors from all namespaces, then filter them internally, which can cause performance issues on large clusters. |
+| serviceMonitors.sampleLimit | string | `global.sampleLimit` (unset: no limit) | The maximum number of samples allowed per scrape of this target. If exceeded, the entire scrape is treated as failed. Overrides `global.sampleLimit`. Set to `0` for no limit, even if a global limit is set. |
 | serviceMonitors.scrapeInterval | string | 60s | The default interval between scraping targets. Used as the default if the target resource doesn’t provide a scrape interval. Overrides `global.scrapeInterval`. |
 | serviceMonitors.scrapeTimeout | string | 10s | The default timeout for scrape requests. Used as the default if the target resource doesn’t provide a scrape timeout. Overrides `global.scrapeTimeout`. |

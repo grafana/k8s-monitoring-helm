@@ -1,0 +1,196 @@
+---
+# -- Name for this MySQL instance. Used as the `instance` label and to name the Alloy components.
+# @section -- General Settings
+name: ""
+
+# Settings for the connection to the database. These are independent of any integration for the same database.
+connection:
+  # -- The full data source name (`user:password@tcp(host:3306)/`). Takes precedence over `host`, `port`, and `auth`.
+  # @section -- Connection
+  dataSourceName: ""
+
+  # -- Raw Alloy config for accessing the data source name. Takes precedence over `dataSourceName`.
+  # @section -- Connection
+  dataSourceNameFrom: ""
+
+  # -- The hostname of the MySQL server.
+  # @section -- Connection
+  host: ""
+
+  # -- The port of the MySQL server.
+  # @section -- Connection
+  port: 3306
+
+  # -- The network protocol used to connect.
+  # @section -- Connection
+  protocol: tcp
+
+  # -- The TLS setting for the connection (for example `true`, `skip-verify`, or `preferred`).
+  # @section -- Connection
+  tls: ""
+
+  # -- Allow falling back to an unencrypted connection when the server does not support TLS.
+  # @section -- Connection
+  allowFallbackToPlaintext: false
+
+  auth:
+    # -- The username to use for the connection.
+    # @section -- Connection
+    username: ""
+    # -- The key for storing the username in the secret.
+    # @section -- Connection
+    usernameKey: "username"
+    # -- Raw Alloy config for accessing the username.
+    # @section -- Connection
+    usernameFrom: ""
+
+    # -- The password to use for the connection.
+    # @section -- Connection
+    password: ""
+    # -- The key for storing the password in the secret.
+    # @section -- Connection
+    passwordKey: "password"
+    # -- Raw Alloy config for accessing the password.
+    # @section -- Connection
+    passwordFrom: ""
+
+# Identifies where the database runs. Adds provider labels to the metrics. Set at most one.
+cloudProvider:
+  aws:
+    # -- The ARN of the database.
+    # @section -- Cloud Provider
+    arn: ""
+  azure:
+    # -- The Azure subscription ID.
+    # @section -- Cloud Provider
+    subscriptionId: ""
+    # -- The Azure resource group.
+    # @section -- Cloud Provider
+    resourceGroup: ""
+    # -- The database server name, for example `orders-db` for `orders-db.mysql.database.azure.com`.
+    # @section -- Cloud Provider
+    serverName: ""
+  gcp:
+    # -- The Cloud SQL instance connection name, in the format `project:region:instance`.
+    # @section -- Cloud Provider
+    connectionName: ""
+
+# -- Collectors to enable on top of the default set.
+# Valid: `explain_plans`, `locks`, `query_details`, `query_samples`, `schema_details`, `setup_actors`, `setup_consumers`.
+# @section -- Collectors
+enableCollectors: []
+
+# -- Collectors to disable from the default set.
+# @section -- Collectors
+disableCollectors: []
+
+# -- Schemas to exclude, on top of the component defaults.
+# @section -- Filtering
+excludeSchemas: []
+# -- Schemas to monitor. When empty, all non-excluded schemas are monitored.
+# @section -- Filtering
+includeSchemas: []
+
+# -- (bool) Whether to allow the component to update `performance_schema` settings. Required by the
+# `autoEnableSetupConsumers` and `autoUpdateSetupActors` settings. When unset, the component default (`false`) is used.
+# @section -- Filtering
+allowUpdatePerformanceSchemaSettings: null
+
+# Settings for individual collectors. Unset values use the component defaults.
+explainPlans:
+  # -- How frequently to collect explain plans.
+  # @section -- Collector Settings
+  collectInterval: ""
+  # -- How far back to look for explain plan queries on the first collection.
+  # @section -- Collector Settings
+  initialLookback: ""
+  # -- (float) The ratio of explain plan queries to collect per collect interval.
+  # @section -- Collector Settings
+  perCollectRatio: null
+healthCheck:
+  # -- How frequently to run health checks.
+  # @section -- Collector Settings
+  collectInterval: ""
+locks:
+  # -- How frequently to collect locks.
+  # @section -- Collector Settings
+  collectInterval: ""
+  # -- Locks that exceed this duration are logged.
+  # @section -- Collector Settings
+  threshold: ""
+queryDetails:
+  # -- How frequently to collect query details.
+  # @section -- Collector Settings
+  collectInterval: ""
+  # -- (int) The maximum number of recent queries to collect details for.
+  # @section -- Collector Settings
+  statementsLimit: null
+querySamples:
+  # -- How frequently to collect query samples.
+  # @section -- Collector Settings
+  collectInterval: ""
+  # -- (bool) Collect unredacted SQL text, which may include parameters.
+  # @section -- Collector Settings
+  disableQueryRedaction: null
+  # -- (bool) Emit telemetry with pre-classified wait event information.
+  # @section -- Collector Settings
+  enablePreClassifiedWaitEvents: null
+  # -- (bool) Automatically enable the needed `performance_schema.setup_consumers`. Requires
+  # `allowUpdatePerformanceSchemaSettings`.
+  # @section -- Collector Settings
+  autoEnableSetupConsumers: null
+  # -- How frequently to check that `setup_consumers` are enabled.
+  # @section -- Collector Settings
+  setupConsumersCheckInterval: ""
+  # -- Minimum duration for a query to be sampled.
+  # @section -- Collector Settings
+  sampleMinDuration: ""
+  # -- Minimum duration for a wait event to be recorded.
+  # @section -- Collector Settings
+  waitEventMinDuration: ""
+schemaDetails:
+  # -- How frequently to collect schema details.
+  # @section -- Collector Settings
+  collectInterval: ""
+setupActors:
+  # -- (bool) Automatically update `performance_schema.setup_actors`. Requires `allowUpdatePerformanceSchemaSettings`.
+  # @section -- Collector Settings
+  autoUpdateSetupActors: null
+  # -- How frequently to check that `setup_actors` are configured correctly.
+  # @section -- Collector Settings
+  collectInterval: ""
+setupConsumers:
+  # -- How frequently to collect `performance_schema.setup_consumers`.
+  # @section -- Collector Settings
+  collectInterval: ""
+
+# Tuning for the mysqld_exporter that runs inside the component. Leave unset unless you need to tune it.
+# When nothing here is set, no `prometheus_exporter` block is rendered.
+exporter:
+  # -- Exporter collectors to enable on top of the default set.
+  # @section -- Embedded Exporter
+  enableCollectors: []
+  # -- Exporter collectors to disable from the default set.
+  # @section -- Embedded Exporter
+  disableCollectors: []
+  # -- Exporter collectors that replace the default set.
+  # @section -- Embedded Exporter
+  setCollectors: []
+  # -- (int) The maximum number of statements reported by the `perf_schema.eventsstatements` collector.
+  # @section -- Embedded Exporter
+  eventsStatementsLimit: null
+
+# Settings for the Kubernetes Secret that stores the credentials.
+secret:
+  # -- (bool) Whether to create a secret to store credentials for this instance.
+  # @section -- Secret
+  create: true
+  # -- If true, skip secret creation and embed the credentials directly into the configuration.
+  # @section -- Secret
+  embed: false
+  # -- The name of the secret to create.
+  # @section -- Secret
+  name: ""
+  # -- The namespace for the secret.
+  # @section -- Secret
+  namespace: ""
