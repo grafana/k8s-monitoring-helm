@@ -4,6 +4,7 @@ name: Platform Test
 # yamllint disable-line rule:truthy
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - '.github/workflows/platform-test.yml'
       - 'charts/**'
@@ -17,6 +18,7 @@ permissions: {}
 jobs:
   list-tests:
     name: List tests
+    if: github.event.action != 'labeled' || startsWith(github.event.label.name, 'platform-test-')
     runs-on: ubuntu-latest
     outputs:
       tests: ${{ steps.list_tests.outputs.tests }}
