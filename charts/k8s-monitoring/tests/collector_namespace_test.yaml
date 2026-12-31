@@ -336,3 +336,111 @@ tests:
             - --ignore-not-found=true
             - --wait=true
             - --timeout=120s
+
+  - it: applies a namespace from collectorCommon to collectors that do not set their own
+    set:
+      cluster: {name: test-cluster}
+      collectorCommon:
+        alloy:
+          namespace: shared
+      collectors:
+        alloy-logs:
+          namespace: logging
+          extraConfig: "// Logs collector"
+        alloy-metrics:
+          extraConfig: "// Metrics collector"
+    asserts:
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-logs
+        equal:
+          path: metadata.namespace
+          value: logging
+        template: alloy.yaml
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-logs
+        equal:
+          path: metadata.namespace
+          value: logging
+        template: alloy-config.yaml
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-metrics
+        equal:
+          path: metadata.namespace
+          value: shared
+        template: alloy.yaml
+      - documentSelector:
+          path: metadata.name
+          value: test-release-alloy-metrics
+        equal:
+          path: metadata.namespace
+          value: shared
+        template: alloy-config.yaml
+
+  - it: keeps the Alloy instance and its ConfigMap together when collectorCommon sets namespaceOverride
+    set:
+      cluster: {name: test-cluster}
+      collectorCommon:
+        alloy:
+          namespaceOverride: inherited
+      collectors:
+        alloy-metrics:
+          extraConfig: "// Metrics collector"
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: inherited
+        template: alloy.yaml
+      - equal:
+          path: metadata.namespace
+          value: inherited
+        template: alloy-config.yaml
+
+  - it: deletes collectors from a collectorCommon namespace in that namespace
+    template: templates/hooks/pre-delete_remove-alloy-and-finalizer.yaml
+    set:
+      alloy-operator:
+        deploy: true
+        waitForAlloyRemoval:
+          enabled: true
+      collectorCommon:
+        alloy:
+          namespace: shared
+      collectors:
+        alloy-metrics:
+          extraConfig: "// Metrics collector"
+    asserts:
+      - documentIndex: 0
+        contains:
+          path: spec.template.spec.initContainers[0].args
+          content: --namespace=shared
+
+  - it: budgets the hook Job deadline for every namespace that is deleted in sequence
+    template: templates/hooks/pre-delete_remove-alloy-and-finalizer.yaml
+    set:
+      alloy-operator:
+        deploy: true
+        waitForAlloyRemoval:
+          enabled: true
+          timeoutSeconds: 100
+      collectors:
+        alloy-logs:
+          namespace: logging
+          extraConfig: "// Logs collector"
+        alloy-metrics:
+          namespace: metrics
+          extraConfig: "// Metrics collector"
+        alloy-events:
+          namespace: metrics
+          extraConfig: "// Events collector"
+    asserts:
+      - documentIndex: 0
+        lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 2
+      - documentIndex: 0
+        equal:
+          path: spec.activeDeadlineSeconds
+          value: 260

@@ -764,8 +764,10 @@ alloy-operator:
     # @section -- Alloy Operator
     enabled: true
 
-    # -- Maximum time in seconds to wait for Alloy instances to be deleted before the pre-delete hook fails. The Job
-    # deadline adds 60 seconds for startup and cleanup; set this below the Helm or Flux uninstall timeout.
+    # -- Maximum time in seconds to wait for the Alloy instances in each namespace to be deleted before the pre-delete
+    # hook fails. Namespaces are processed one after another, so the Job deadline is this value multiplied by the
+    # number of namespaces that contain Alloy instances, plus 60 seconds for startup and cleanup. Set that total below
+    # the Helm or Flux uninstall timeout.
     # @section -- Alloy Operator
     timeoutSeconds: 120
 

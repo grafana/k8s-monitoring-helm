@@ -85,7 +85,9 @@
   {{- end }}
 {{- end }}
 
-{{/* Inputs: Values, Release, collectorName, optional collectorValues. */}}
+{{/* Inputs: Values, Release, collectorName, optional collectorValues. The namespace is resolved from the settings in
+     `collectorCommon.alloy` merged with the collector's own settings, the same precedence as `collector.alloy.values`,
+     so the Alloy instance and the resources this chart creates for it always land in the same namespace. */}}
 {{- define "collector.alloy.namespace" -}}
 {{- $collectorValues := dict -}}
 {{- if hasKey . "collectorValues" -}}
@@ -93,7 +95,9 @@
 {{- else -}}
   {{- $collectorValues = get .Values.collectors .collectorName | default dict -}}
 {{- end -}}
-{{- $collectorValues.namespaceOverride | default $collectorValues.namespace | default (include "helper.namespace" .) -}}
+{{- $commonValues := (.Values.collectorCommon | default dict).alloy | default dict -}}
+{{- $namespaceValues := mergeOverwrite (deepCopy $commonValues) (deepCopy $collectorValues) -}}
+{{- $namespaceValues.namespaceOverride | default $namespaceValues.namespace | default (include "helper.namespace" .) -}}
 {{- end -}}
 
 {{/* Inputs: Values (all values), collectorName (collector name), collectorValues (collector values, if not inside `.Values.collectors` map) */}}

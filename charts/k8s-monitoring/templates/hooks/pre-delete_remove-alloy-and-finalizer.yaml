@@ -2,7 +2,6 @@
 {{- $jobName := (printf "%s-remove-alloy-and-finalizer" (include "helper.fullname" .)) | trunc 63 | trimSuffix "-" }}
 {{- $jobSettings := (index .Values "alloy-operator").waitForAlloyRemoval -}}
 {{- $timeoutSeconds := int $jobSettings.timeoutSeconds -}}
-{{- $activeDeadlineSeconds := add $timeoutSeconds 60 -}}
 {{- if $jobSettings.securityContext }}
 {{- if eq $jobSettings.securityContext.runAsUser nil }}
   {{- /* Fixes an issue where this wouldn't remove, but instead set it to `null` */}}
@@ -48,6 +47,9 @@
     {{- end }}
   {{- end }}
 {{- end }}
+{{- /* Alloy instances are deleted one namespace at a time (one init container each), and each deletion can use the
+       full timeout, so the Job deadline has to cover every namespace plus 60 seconds for startup and cleanup. */}}
+{{- $activeDeadlineSeconds := add (mul $timeoutSeconds (max 1 (len $alloyNames))) 60 }}
 ---
 apiVersion: batch/v1
 kind: Job
