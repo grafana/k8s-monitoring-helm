@@ -146,6 +146,7 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | cadvisor.metricsTuning.useDefaultAllowList | bool | `true` | Filter the list of metrics from cAdvisor to the minimal set required for Kubernetes Monitoring. |
 | cadvisor.nodeAddressFormat | string | `"direct"` | How to access cAdvisor to get metrics, either "direct" (use node IP) or "proxy" (uses API Server) |
 | cadvisor.scrapeTimeout | string | `10s` | The timeout for scraping cAdvisor metrics. Overrides `global.scrapeTimeout`. |
+| cadvisor.trackTimestampsStaleness | bool | `false` | Mark metrics as stale as soon as they are no longer present in the scrape, even if they have an explicit timestamp. Without this, Alloy never releases the memory it uses to track those metrics, which matters on clusters where Pods are frequently replaced. ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.scrape/#arguments)) |
 
 ### cadvisor
 
@@ -317,4 +318,5 @@ Be sure perform actual integration testing in a live environment in the main [k8
 | kubeletResource.nodeAddressFormat | string | `"direct"` | How to access the Kubelet to get resource metrics, either "direct" (use node IP) or "proxy" (uses API Server) |
 | kubeletResource.scrapeInterval | string | `60s` | How frequently to scrape Kubelet resource metrics. Overrides `global.scrapeInterval`. |
 | kubeletResource.scrapeTimeout | string | `10s` | The timeout for scraping Kubelet resource metrics. Overrides `global.scrapeTimeout`. |
+| kubeletResource.trackTimestampsStaleness | bool | `false` | Mark metrics as stale as soon as they are no longer present in the scrape, even if they have an explicit timestamp. Without this, Alloy never releases the memory it uses to track those metrics, which matters on clusters where Pods are frequently replaced. ([docs](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.scrape/#arguments)) |
 <!-- markdownlint-enable no-space-in-emphasis -->

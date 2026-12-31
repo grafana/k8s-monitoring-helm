@@ -1,0 +1,52 @@
+# yamllint disable rule:document-start rule:line-length rule:trailing-spaces
+suite: Feature - Cluster Metrics - Track Timestamps Staleness
+templates:
+  - test/configmap.yaml
+tests:
+  - it: should not track the staleness of metrics with timestamps by default
+    set:
+      testing:
+        enabled: true
+        telemetryServices:
+          kube-state-metrics:
+            deploy: true
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: track_timestamps_staleness
+
+  - it: should track the staleness of cAdvisor metrics when enabled
+    set:
+      testing:
+        enabled: true
+        telemetryServices:
+          kube-state-metrics:
+            deploy: true
+      cadvisor:
+        trackTimestampsStaleness: true
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: prometheus\.scrape "cadvisor" \{[^}]*\n\s+track_timestamps_staleness = true\n
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: prometheus\.scrape "kubelet_resources" \{[^}]*track_timestamps_staleness
+
+  - it: should track the staleness of Kubelet resource metrics when enabled
+    set:
+      testing:
+        enabled: true
+        telemetryServices:
+          kube-state-metrics:
+            deploy: true
+      kubeletResource:
+        trackTimestampsStaleness: true
+    asserts:
+      - matchRegex:
+          path: data["module.alloy"]
+          pattern: prometheus\.scrape "kubelet_resources" \{[^}]*\n\s+track_timestamps_staleness = true\n
+      - notMatchRegex:
+          path: data["module.alloy"]
+          pattern: prometheus\.scrape "cadvisor" \{[^}]*track_timestamps_staleness
