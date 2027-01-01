@@ -9,6 +9,7 @@ on:
       - 'charts/**'
       - '!charts/k8s-monitoring-v1/**'
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - 'charts/**'
       - '!charts/k8s-monitoring-v1/**'
@@ -21,6 +22,7 @@ permissions: {}
 jobs:
   list-tests:
     name: List tests
+    if: github.event.action != 'labeled' || github.event.label.name == 'validate-alloy-configs'
     runs-on: ubuntu-latest
     outputs:
       tests: ${{ steps.list_tests.outputs.tests }}
