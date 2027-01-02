@@ -5,7 +5,7 @@
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 
 # renovate: datasource=npm depName=textlint
-ARG TEXTLINT_VERSION=16.2.4
+ARG TEXTLINT_VERSION=16.2.6
 # renovate: datasource=npm depName=textlint-filter-rule-comments
 ARG TEXTLINT_FILTER_RULE_COMMENTS_VERSION=1.3.0
 # renovate: datasource=npm depName=textlint-rule-common-misspellings
