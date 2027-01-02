@@ -76,7 +76,7 @@
 {{- $alloyConfig = cat $alloyConfig (include "collectors.extraConfig.alloy" $values | trim | nindent 0) }}
 {{- /* Append the write rules and component bodies for the collector's destinations. */}}
 {{- $alloyConfig = cat $alloyConfig (include "destinations.alloy.rules" (deepCopy $ | merge (dict "collectorName" $collectorName)) | trim | nindent 0) }}
-{{- $alloyConfig = cat $alloyConfig (include "destinations.alloy.config" (deepCopy $ | merge (dict "destinationNames" ($destinationNames | uniq | sortAlpha))) | trim | nindent 0) }}
+{{- $alloyConfig = cat $alloyConfig (include "destinations.alloy.config" (deepCopy $ | merge (dict "collectorName" $collectorName "destinationNames" ($destinationNames | uniq | sortAlpha))) | trim | nindent 0) }}
 
 {{- /* Apply any component replacements and record which ones matched. */}}
 {{- range $replacement := $.Values.replaceComponent }}
@@ -99,7 +99,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ include "collector.alloy.fullname" $values }}
-  namespace: {{ include "helper.namespace" $ }}
+  namespace: {{ include "collector.alloy.namespace" $values }}
 data:
   config.alloy: |{{ $alloyConfig | trim | nindent 4 }}
 {{- end }}

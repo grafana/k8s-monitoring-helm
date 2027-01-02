@@ -28,8 +28,11 @@ cleanup.
 Steps:
 
 1.  Deletes all Alloy instances created by this Helm chart
-2.  Waits up to `alloy-operator.waitForAlloyRemoval.timeoutSeconds` for all Alloy instances to be deleted
+2.  Waits up to `alloy-operator.waitForAlloyRemoval.timeoutSeconds` for the Alloy instances in each namespace to be
+    deleted
 3.  Removes the finalizer from the Alloy Operator Deployment
 
-The hook Job has a deadline 60 seconds longer than the Alloy deletion timeout. Configure the deletion timeout below
-the Helm or Flux uninstall timeout so the hook can fail with diagnostics before its caller times out.
+Alloy instances are deleted one namespace at a time, so the hook Job has a deadline of the Alloy deletion timeout
+multiplied by the number of namespaces that contain Alloy instances, plus 60 seconds. Configure the deletion timeout so
+that total stays below the Helm or Flux uninstall timeout and the hook can fail with diagnostics before its caller times
+out.

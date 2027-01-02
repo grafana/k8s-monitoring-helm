@@ -85,6 +85,21 @@
   {{- end }}
 {{- end }}
 
+{{/* Inputs: Values, Release, collectorName, optional collectorValues. The namespace is resolved from the settings in
+     `collectorCommon.alloy` merged with the collector's own settings, the same precedence as `collector.alloy.values`,
+     so the Alloy instance and the resources this chart creates for it always land in the same namespace. */}}
+{{- define "collector.alloy.namespace" -}}
+{{- $collectorValues := dict -}}
+{{- if hasKey . "collectorValues" -}}
+  {{- $collectorValues = .collectorValues | default dict -}}
+{{- else -}}
+  {{- $collectorValues = get .Values.collectors .collectorName | default dict -}}
+{{- end -}}
+{{- $commonValues := (.Values.collectorCommon | default dict).alloy | default dict -}}
+{{- $namespaceValues := mergeOverwrite (deepCopy $commonValues) (deepCopy $collectorValues) -}}
+{{- $namespaceValues.namespaceOverride | default $namespaceValues.namespace | default (include "helper.namespace" .) -}}
+{{- end -}}
+
 {{/* Inputs: Values (all values), collectorName (collector name), collectorValues (collector values, if not inside `.Values.collectors` map) */}}
 {{- define "collector.alloy.serviceAccountName" }}
 {{- $collectorValues := include "collector.alloy.values" . | fromYaml }}
@@ -238,6 +253,7 @@ app.kubernetes.io/instance: {{ include "collector.alloy.fullname" . }}
 - annotations
 - enabled
 - extraConfig
+- namespace
 - extraService
 - labels
 - includeDestinations
